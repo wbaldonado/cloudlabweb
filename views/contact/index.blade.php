@@ -3,47 +3,65 @@
 @section('title', __('messages.contact.title') . ' - CloudLab Latam')
 
 @section('content')
-<section class="contact-section">
-    <div class="container">
-        <!-- Header Section -->
-        <div class="contact-header scroll-animate slide-up">
-            <h1 class="contact-title">{{ __('messages.contact.title') }}</h1>
-            <p class="contact-subtitle">{{ __('messages.contact.subtitle') }}</p>
+<div class="cl-page">
+    <section class="cl-page-hero">
+        <div class="container">
+            <span class="cl-page-hero__eyebrow">{{ __('messages.landing.contact_kicker') }}</span>
+            <h1>{{ __('messages.contact.title') }}</h1>
+            <p class="cl-page-hero__lead">{{ __('messages.contact.subtitle') }}</p>
         </div>
+    </section>
 
-        <div class="row mt-5">
+<section class="contact-section pt-5">
+    <div class="container">
+        <div class="row g-4">
             <!-- Left Column - Contact Information -->
             <div class="col-lg-5 mb-4 mb-lg-0">
-                <div class="contact-info-card group hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 scroll-animate slide-left stagger-1">
-                    <h3 class="contact-card-title mb-5">{{ __('messages.contact.get_in_touch') }}</h3>
-                    
-                    <div class="contact-item group/item mb-6 opacity-0 animate-fade-in" style="animation-delay: 0.3s;">
-                        <div class="contact-icon-wrapper group-hover/item:scale-110 group-hover/item:rotate-3 transition-all duration-300">
-                            <i class="bi bi-envelope"></i>
+                <div class="contact-info-card scroll-animate slide-left stagger-1">
+                    <h3 class="contact-card-title mb-4">{{ __('messages.contact.get_in_touch') }}</h3>
+
+                    <div class="contact-item mb-4">
+                        <div class="contact-icon-wrapper">
+                            <i class="bi bi-envelope" aria-hidden="true"></i>
                         </div>
                         <div class="contact-details">
                             <p class="contact-label">{{ __('messages.contact.email') }}</p>
-                            <a href="mailto:{{ __('messages.contact.email_address') }}" class="contact-value hover:text-cyan-400 transition-colors duration-200">{{ __('messages.contact.email_address') }}</a>
+                            <a href="mailto:{{ __('messages.contact.email_address') }}" class="contact-value">{{ __('messages.contact.email_address') }}</a>
                         </div>
                     </div>
 
-                    <div class="contact-item group/item mb-6 scroll-animate fade-in stagger-3">
-                        <div class="contact-icon-wrapper group-hover/item:scale-110 group-hover/item:rotate-3 transition-all duration-300">
-                            <i class="bi bi-telephone"></i>
+                    <div class="contact-item mb-4">
+                        <div class="contact-icon-wrapper">
+                            <i class="bi bi-telephone" aria-hidden="true"></i>
                         </div>
                         <div class="contact-details">
                             <p class="contact-label">{{ __('messages.footer.phone') }}</p>
-                            <p class="contact-value">+57 3208156396</p>
+                            <a href="tel:+573208156396" class="contact-value">+57 320 815 6396</a>
                         </div>
                     </div>
 
-                    <div class="contact-item group/item scroll-animate fade-in stagger-4">
-                        <div class="contact-icon-wrapper group-hover/item:scale-110 group-hover/item:rotate-3 transition-all duration-300">
-                            <i class="bi bi-geo-alt"></i>
+                    <div class="contact-item mb-4">
+                        <div class="contact-icon-wrapper">
+                            <i class="bi bi-geo-alt" aria-hidden="true"></i>
                         </div>
                         <div class="contact-details">
                             <p class="contact-label">{{ __('messages.contact.location') }}</p>
-                            <p class="contact-value">Latin America</p>
+                            <p class="contact-value">{{ __('messages.footer.address_value') }}</p>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 mt-4 border-top border-secondary border-opacity-25">
+                        <div class="d-flex align-items-center gap-2 mb-2 text-light small">
+                            <i class="bi bi-check-circle-fill" style="color: #34d399;" aria-hidden="true"></i>
+                            <span>{{ __('messages.landing.process_trust_1') }}</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 mb-2 text-light small">
+                            <i class="bi bi-check-circle-fill" style="color: #34d399;" aria-hidden="true"></i>
+                            <span>{{ __('messages.landing.hero_fact_delivery') }}</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 text-light small">
+                            <i class="bi bi-shield-check" style="color: #7ef9ff;" aria-hidden="true"></i>
+                            <span>{{ __('messages.landing.trust_privacy_text') }}</span>
                         </div>
                     </div>
                 </div>
@@ -166,23 +184,27 @@
 
                         @include('components.turnstile-widget')
 
-                        <button type="submit" 
+                        <button type="submit"
                                 id="submitBtn"
-                                class="btn btn-primary w-100 submit-button group/btn relative overflow-hidden">
-                            <span class="relative z-10 flex items-center justify-center">
+                                class="btn btn-primary w-100 submit-button">
+                            <span class="d-inline-flex align-items-center justify-content-center gap-2">
                                 <span class="submit-text">{{ __('messages.contact.send') }}</span>
-                                <i class="bi bi-send ms-2 submit-icon opacity-0 -translate-x-2 group-hover/btn:opacity-100 group-hover/btn:translate-x-0 transition-all duration-300"></i>
+                                <i class="bi bi-arrow-right" aria-hidden="true"></i>
                             </span>
-                            <span class="absolute inset-0 bg-gradient-to-r from-cyan-500 to-indigo-600 transform scale-x-0 group-hover/btn:scale-x-100 transition-transform duration-300 origin-left"></span>
                         </button>
+                        <p class="cl-form-trust">
+                            <i class="bi bi-shield-lock-fill" aria-hidden="true"></i>
+                            <span>{{ __('messages.landing.form_privacy_prefix') }} <a href="{{ route('documentation.index') }}">{{ __('messages.landing.form_privacy_link') }}</a>.</span>
+                        </p>
                     </form>
                 </div>
             </div>
         </div>
     </div>
 </section>
+</div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 document.addEventListener('DOMContentLoaded', function() {
     // Trigger fade-in animations on load
     const animatedElements = document.querySelectorAll('.opacity-0');
@@ -233,7 +255,7 @@ document.addEventListener('DOMContentLoaded', function() {
     
     form.addEventListener('submit', function(e) {
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Enviando...';
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>{{ __('messages.cloudbot.form_sending') }}';
         submitBtn.classList.add('opacity-75');
     });
 

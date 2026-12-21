@@ -12,14 +12,24 @@
         <div class="container">
             <div class="cl-hero-grid">
                 <div class="cl-hero-copy">
-                    <p class="cl-hero-eyebrow">{{ __('messages.landing.eyebrow') }}</p>
+                    <p class="cl-hero-eyebrow">
+                        <span class="cl-hero-eyebrow-dot" aria-hidden="true"></span>
+                        <span>{{ __('messages.landing.eyebrow') }}</span>
+                    </p>
                     <h1>{{ __('messages.home.welcome') }}</h1>
                     <p class="cl-hero-lead">{{ __('messages.home.subtitle') }}</p>
                     <div class="cl-hero-actions">
-                        <a href="{{ route('home') }}#contacto" class="cl-btn-solid" style="background:#05070a!important;background-image:none!important;color:#fff!important;">{{ __('messages.landing.schedule') }}</a>
+                        <a href="{{ route('home') }}#contacto" class="cl-btn-solid cl-btn-solid--accent">
+                            <span>{{ __('messages.landing.schedule') }}</span>
+                            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                        </a>
                         <a href="#servicios" class="cl-btn-outline cl-btn-outline--on-dark">{{ __('messages.landing.see_services') }}</a>
                     </div>
-                    <p class="cl-hero-facts">{{ __('messages.landing.facts') }}</p>
+                    <ul class="cl-hero-facts-row" aria-label="{{ __('messages.landing.facts') }}">
+                        <li><i class="bi bi-clock-history" aria-hidden="true"></i> {{ __('messages.landing.hero_fact_delivery') }}</li>
+                        <li><i class="bi bi-check2-circle" aria-hidden="true"></i> {{ __('messages.landing.hero_fact_lockin') }}</li>
+                        <li><i class="bi bi-cpu" aria-hidden="true"></i> {{ __('messages.landing.hero_fact_stack') }}</li>
+                    </ul>
                 </div>
                 <div class="cl-flow-wrap">
                     @include('components.landing-flow')
@@ -28,12 +38,52 @@
         </div>
     </section>
 
+    <section class="cl-trust-strip" aria-label="CloudLab Latam">
+        <div class="container">
+            <div class="cl-trust-grid">
+                <div class="cl-trust-item">
+                    <span class="cl-trust-icon" aria-hidden="true"><i class="bi bi-microsoft"></i></span>
+                    <div>
+                        <strong>{{ __('messages.landing.trust_stack_title') }}</strong>
+                        <span>{{ __('messages.landing.trust_stack_text') }}</span>
+                    </div>
+                </div>
+                <div class="cl-trust-item">
+                    <span class="cl-trust-icon" aria-hidden="true"><i class="bi bi-shield-check"></i></span>
+                    <div>
+                        <strong>{{ __('messages.landing.trust_privacy_title') }}</strong>
+                        <span>{{ __('messages.landing.trust_privacy_text') }}</span>
+                    </div>
+                </div>
+                <div class="cl-trust-item">
+                    <span class="cl-trust-icon" aria-hidden="true"><i class="bi bi-speedometer2"></i></span>
+                    <div>
+                        <strong>{{ __('messages.landing.trust_delivery_title') }}</strong>
+                        <span>{{ __('messages.landing.trust_delivery_text') }}</span>
+                    </div>
+                </div>
+                <div class="cl-trust-item">
+                    <span class="cl-trust-icon" aria-hidden="true"><i class="bi bi-globe-americas"></i></span>
+                    <div>
+                        <strong>{{ __('messages.landing.trust_region_title') }}</strong>
+                        <span>{{ __('messages.landing.trust_region_text') }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <section class="cl-section cl-section--white" id="servicios">
         <div class="container">
+            <span class="cl-section-kicker">{{ __('messages.landing.services_kicker') }}</span>
             <h2 class="cl-section-title">{{ __('messages.landing.services_title') }}</h2>
             <p class="cl-section-subtitle">{{ __('messages.landing.services_intro') }}</p>
             <div class="cl-offer-grid">
-                <article class="cl-offer-card">
+                <article class="cl-offer-card cl-offer-card--primary">
+                    <div class="cl-offer-card__head">
+                        <span class="cl-offer-card__icon" aria-hidden="true"><i class="bi bi-stars"></i></span>
+                        <span class="cl-offer-card__num">01</span>
+                    </div>
                     <h3>{{ __('messages.landing.pillar_ai_title') }}</h3>
                     <p>{{ __('messages.landing.pillar_ai_text') }}</p>
                     <ul>
@@ -44,6 +94,10 @@
                     <a href="{{ route('services.show', ['slug' => 'agentes-de-ia']) }}" class="cl-link-read">{{ __('messages.landing.see_service') }} <i class="bi bi-arrow-right"></i></a>
                 </article>
                 <article class="cl-offer-card">
+                    <div class="cl-offer-card__head">
+                        <span class="cl-offer-card__icon" aria-hidden="true"><i class="bi bi-diagram-3"></i></span>
+                        <span class="cl-offer-card__num">02</span>
+                    </div>
                     <h3>{{ __('messages.landing.pillar_automate_title') }}</h3>
                     <p>{{ __('messages.landing.pillar_automate_text') }}</p>
                     <ul>
@@ -54,6 +108,10 @@
                     <a href="{{ route('services.show', ['slug' => 'automatizacion-power-automate']) }}" class="cl-link-read">{{ __('messages.landing.see_service') }} <i class="bi bi-arrow-right"></i></a>
                 </article>
                 <article class="cl-offer-card">
+                    <div class="cl-offer-card__head">
+                        <span class="cl-offer-card__icon" aria-hidden="true"><i class="bi bi-database-check"></i></span>
+                        <span class="cl-offer-card__num">03</span>
+                    </div>
                     <h3>{{ __('messages.landing.pillar_data_title') }}</h3>
                     <p>{{ __('messages.landing.pillar_data_text') }}</p>
                     <ul>
@@ -69,6 +127,7 @@
 
     <section class="cl-section" id="calculadora" data-landing data-locale="{{ app()->getLocale() }}">
         <div class="container">
+            <span class="cl-section-kicker">{{ __('messages.landing.calc_kicker') }}</span>
             <h2 class="cl-section-title">{{ __('messages.landing.calc_title') }}</h2>
             <div class="cl-calc"
                 data-unit-person="{{ __('messages.landing.calc_unit_person') }}"
@@ -127,27 +186,36 @@
         <div class="container">
             <div class="cl-section-header">
                 <div>
+                    <span class="cl-section-kicker">{{ __('messages.landing.cases_kicker') }}</span>
                     <h2 class="cl-section-title mb-1">{{ __('messages.home.featured_projects') }}</h2>
                     <p class="cl-section-subtitle mb-0">{{ __('messages.home.featured_projects_subtitle') }}</p>
                 </div>
-                <a href="{{ route('projects.index') }}" class="cl-section-link">{{ __('messages.home.view_all') }} →</a>
+                <a href="{{ route('projects.index') }}" class="cl-section-link">{{ __('messages.home.view_all') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
             </div>
             <div class="cl-proof-grid mb-4">
                 <aside class="cl-agent-sample" aria-label="{{ __('messages.landing.agent_sample_label') }}">
-                    <p class="cl-agent-sample__label">{{ __('messages.landing.agent_sample_label') }}</p>
+                    <div class="cl-agent-sample__head">
+                        <p class="cl-agent-sample__label">{{ __('messages.landing.agent_sample_label') }}</p>
+                        <span class="cl-agent-sample__badge"><i class="bi bi-patch-check-fill" aria-hidden="true"></i> {{ __('messages.landing.agent_live_badge') }}</span>
+                    </div>
                     <p class="cl-agent-sample__q"><span>{{ __('messages.landing.agent_sample_who') }}</span> {{ __('messages.landing.agent_sample_question') }}</p>
                     <p class="cl-agent-sample__a"><span>{{ __('messages.landing.agent_sample_bot') }}</span> {{ __('messages.landing.agent_sample_answer') }}</p>
                 </aside>
                 <aside class="cl-proof">
+                    <span class="cl-proof__eyebrow"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ __('messages.landing.proof_eyebrow') }}</span>
                     <h3>{{ __('messages.landing.proof_title') }}</h3>
                     <p class="mb-0">{{ __('messages.landing.proof_text') }}</p>
                 </aside>
             </div>
             @if(isset($featuredProjects) && $featuredProjects->count() > 0)
+                @php
+                    $featuredCount = $featuredProjects->count();
+                    $projectColClass = $featuredCount === 1 ? 'col-12' : ($featuredCount === 2 ? 'col-md-6' : 'col-md-6 col-lg-4');
+                @endphp
                 <div class="row g-4">
                     @foreach($featuredProjects as $project)
-                        <div class="col-md-6 col-lg-4">
-                            <article class="cl-card cl-glow-card cl-card--media">
+                        <div class="{{ $projectColClass }}">
+                            <article class="cl-card cl-glow-card cl-card--media {{ $featuredCount === 1 && $project->image_url ? 'cl-card--horizontal' : '' }}">
                                 @if($project->image_url)
                                     <a href="{{ route('projects.show', ['slug' => $project->slug]) }}" class="cl-card-media-link">
                                         <img src="{{ $project->image_url }}" class="cl-card-media" alt="{{ $project->translated('title') }}" width="640" height="360">
@@ -156,7 +224,7 @@
                                 <div class="cl-card-body">
                                     <span class="cl-badge">{{ __('messages.home.badge_project') }}</span>
                                     <h5>{{ $project->translated('title') }}</h5>
-                                    <p>{{ \Illuminate\Support\Str::limit($project->translated('description') ?: __('messages.home.card_placeholder'), 120) }}</p>
+                                    <p>{{ \Illuminate\Support\Str::limit($project->translated('description') ?: __('messages.home.card_placeholder'), $featuredCount === 1 ? 260 : 120) }}</p>
                                     <a href="{{ route('projects.show', ['slug' => $project->slug]) }}" class="cl-link-read">
                                         {{ __('messages.blog.read_more') }} <i class="bi bi-arrow-right"></i>
                                     </a>
@@ -174,6 +242,7 @@
     <section class="cl-section" id="proceso">
         <div class="container cl-work-split">
             <div>
+            <span class="cl-section-kicker">{{ __('messages.landing.process_kicker') }}</span>
             <h2 class="cl-section-title">{{ __('messages.landing.process_title') }}</h2>
             <div class="cl-steps" data-steps>
                 <div class="cl-step-tabs" role="tablist">
@@ -199,8 +268,23 @@
                     <p>{{ __('messages.landing.step_4_text') }}</p>
                 </div>
             </div>
+            <div class="cl-process-trust">
+                <div class="cl-process-trust__item">
+                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                    <span>{{ __('messages.landing.process_trust_1') }}</span>
+                </div>
+                <div class="cl-process-trust__item">
+                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                    <span>{{ __('messages.landing.process_trust_2') }}</span>
+                </div>
+                <div class="cl-process-trust__item">
+                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                    <span>{{ __('messages.landing.process_trust_3') }}</span>
+                </div>
             </div>
-            <div id="contacto">
+            </div>
+            <div id="contacto" class="cl-contact-card">
+            <span class="cl-section-kicker">{{ __('messages.landing.contact_kicker') }}</span>
             <h2 class="cl-section-title">{{ __('messages.landing.contact_title') }}</h2>
             <p class="cl-section-subtitle">{{ __('messages.landing.contact_lead') }}</p>
             @if(session('success'))
@@ -238,7 +322,14 @@
                     @error('message')<p class="cl-field-error">{{ $message }}</p>@enderror
                 </div>
                 @include('components.turnstile-widget')
-                <button type="submit" class="cl-btn-solid">{{ __('messages.landing.schedule') }}</button>
+                <button type="submit" class="cl-btn-solid">
+                    <span>{{ __('messages.landing.schedule') }}</span>
+                    <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </button>
+                <p class="cl-form-trust">
+                    <i class="bi bi-shield-lock-fill" aria-hidden="true"></i>
+                    <span>{{ __('messages.landing.form_privacy_prefix') }} <a href="{{ route('documentation.index') }}">{{ __('messages.landing.form_privacy_link') }}</a>.</span>
+                </p>
             </form>
             </div>
         </div>
@@ -248,19 +339,25 @@
         <div class="container">
             <div class="cl-section-header">
                 <div>
+                    <span class="cl-section-kicker">{{ __('messages.landing.blog_kicker') }}</span>
                     <h2 class="cl-section-title mb-1">{{ __('messages.home.latest_blog') }}</h2>
                     <p class="cl-section-subtitle mb-0">{{ __('messages.home.latest_blog_subtitle') }}</p>
                 </div>
-                <a href="{{ route('blogs.index') }}" class="cl-section-link">{{ __('messages.home.view_all_posts') }} →</a>
+                <a href="{{ route('blogs.index') }}" class="cl-section-link">{{ __('messages.home.view_all_posts') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
             </div>
             <div class="row g-4">
                 <div class="col-md-6 col-lg-4">
-                    <article class="cl-card cl-glow-card h-100">
-                        <div class="cl-card-body">
+                    <article class="cl-card cl-card--featured-dark cl-glow-card h-100 d-flex flex-column">
+                        <div class="cl-card-body d-flex flex-column h-100">
                             <span class="cl-badge">{{ __('messages.home.agent_guide_badge') }}</span>
                             <h5>{{ __('messages.home.agent_guide_title') }}</h5>
                             <p>{{ __('messages.home.agent_guide_text') }}</p>
-                            <a href="{{ route('services.show', ['slug' => 'agentes-de-ia']) }}" class="cl-link-read">
+                            <ul class="cl-featured-guide-points">
+                                <li>{{ __('messages.landing.pillar_ai_item_1') }}</li>
+                                <li>{{ __('messages.landing.pillar_ai_item_2') }}</li>
+                                <li>{{ __('messages.landing.pillar_ai_item_3') }}</li>
+                            </ul>
+                            <a href="{{ route('services.show', ['slug' => 'agentes-de-ia']) }}" class="cl-link-read mt-auto">
                                 {{ __('messages.landing.see_service') }} <i class="bi bi-arrow-right"></i>
                             </a>
                         </div>
@@ -293,6 +390,7 @@
 
     <section class="cl-section">
         <div class="container">
+            <span class="cl-section-kicker">{{ __('messages.landing.tech_kicker') }}</span>
             <h2 class="cl-section-title">{{ __('messages.home.technologies_title') }}</h2>
             <p class="cl-section-subtitle">{{ __('messages.home.technologies_subtitle') }}</p>
             @php

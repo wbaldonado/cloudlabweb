@@ -2,8 +2,9 @@
 
 @section('content')
 <div class="cl-page cl-service-page">
-    <section class="cl-about-intro">
+    <section class="cl-page-hero">
         <div class="container">
+            <span class="cl-page-hero__eyebrow">{{ __('messages.landing.services_kicker') }}</span>
             <h1 class="cl-about-title">{{ __('messages.services.index_title') }}</h1>
             <p class="cl-about-tagline">{{ __('messages.services.index_lead') }}</p>
         </div>

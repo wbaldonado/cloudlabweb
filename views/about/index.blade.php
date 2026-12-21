@@ -4,10 +4,10 @@
 
 @section('content')
 <div class="cl-about-page cl-page">
-    <section class="cl-about-intro">
+    <section class="cl-page-hero">
         <div class="container">
+            <span class="cl-page-hero__eyebrow">{{ __('messages.about.tagline') }}</span>
             <h1 class="cl-about-title">{{ __('messages.about.title') }}</h1>
-            <p class="cl-about-tagline">{{ __('messages.about.tagline') }}</p>
             <div class="cl-about-lead">
                 <p>{{ __('messages.about.intro_1') }}</p>
                 <p>{{ __('messages.about.intro_2') }}</p>
@@ -16,7 +16,7 @@
         </div>
     </section>
 
-    <section class="cl-about-highlights">
+    <section class="cl-about-highlights pt-5">
         <div class="container">
             <div class="row g-4">
                 <div class="col-lg-6">
@@ -123,22 +123,27 @@
 <style nonce="{{ $cspNonce ?? '' }}">
     .cl-about-highlights .cl-about-box {
         background-color: #ffffff !important;
-        border: 1px solid rgba(0, 168, 197, 0.28) !important;
-        border-radius: 14px !important;
-        box-shadow: 0 8px 30px rgba(15, 23, 42, 0.08) !important;
+        border: 1px solid var(--cl-border) !important;
+        border-radius: var(--cl-radius) !important;
+        box-shadow: var(--cl-shadow-sm) !important;
+    }
+    .cl-about-highlights .cl-about-box:hover {
+        border-color: var(--cl-border-accent) !important;
+        box-shadow: var(--cl-shadow-lg) !important;
     }
     .cl-about-highlights .cl-about-box .card-body {
-        padding: 1.75rem 1.5rem;
+        padding: 2rem 1.75rem;
     }
     .cl-about-box__title {
-        font-size: 1.2rem;
-        font-weight: 700;
-        color: #0a1220;
-        margin-bottom: 0.85rem;
+        font-size: 1.25rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: var(--cl-text);
+        margin-bottom: 0.75rem;
     }
     .cl-about-box__text {
         font-size: 0.95rem;
-        color: #4a6670;
+        color: var(--cl-text-muted);
         line-height: 1.7;
         margin: 0;
     }

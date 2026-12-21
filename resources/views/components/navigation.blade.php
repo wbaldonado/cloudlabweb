@@ -2,7 +2,7 @@
 <nav class="cl-nav">
     <div class="container cl-nav-inner">
         <a href="{{ route('home') }}" class="cl-brand">
-            @include('components.brand-logo', ['width' => 64, 'height' => 56])
+            @include('components.brand-logo', ['width' => 48, 'height' => 48])
             <span class="cl-brand-text">
                 <span class="cl-brand-name">CloudLab Latam</span>
                 <span class="cl-brand-tagline">{{ __('messages.nav.tagline') }}</span>

@@ -15,6 +15,13 @@
         4 => 'M440 152 L 480 152',
     ];
 @endphp
+<div class="cl-flow-panel">
+    <div class="cl-flow-panel__bar" aria-hidden="true">
+        <span class="cl-flow-panel__dots"><span></span><span></span><span></span></span>
+        <span class="cl-flow-panel__title">{{ __('messages.landing.flow_console_title') }}</span>
+        <span class="cl-flow-panel__status">{{ __('messages.landing.flow_console_status') }}</span>
+    </div>
+    <div class="cl-flow-panel__body">
 <figure class="fa" data-flow role="img" aria-label="{{ __('messages.landing.flow_label') }}">
     <svg viewBox="0 0 640 340" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         @foreach($routes as $n => $d)
@@ -87,3 +94,5 @@
         </g>
     </svg>
 </figure>
+    </div>
+</div>

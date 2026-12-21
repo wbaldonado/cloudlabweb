@@ -2,14 +2,18 @@
 
 @section('content')
 <div class="cl-page cl-service-page">
-    <section class="cl-about-intro">
+    <section class="cl-page-hero">
         <div class="container">
-            <p class="mb-2">
-                <a href="{{ route('services.index') }}">{{ __('messages.services.index_title') }}</a>
-            </p>
+            <a href="{{ route('services.index') }}" class="cl-page-hero__back">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <span>{{ __('messages.services.index_title') }}</span>
+            </a>
             <h1 class="cl-about-title">{{ $copy['h1'] }}</h1>
-            <p class="cl-about-tagline">{{ $copy['excerpt'] }}</p>
-            <a href="{{ route('contact.index') }}" class="cl-btn-solid">{{ __('messages.cta.free_consultation') }}</a>
+            <p class="cl-about-tagline mb-4">{{ $copy['excerpt'] }}</p>
+            <a href="{{ route('contact.index') }}" class="cl-btn-solid cl-btn-solid--accent">
+                <span>{{ __('messages.cta.free_consultation') }}</span>
+                <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
         </div>
     </section>
 

@@ -172,6 +172,7 @@ document.addEventListener('DOMContentLoaded', function () {
             var max = Number(input.max);
             var ratio = (Number(input.value) - min) / (max - min);
             pill.style.left = 'calc(' + (ratio * 100) + '% + ' + ((0.5 - ratio) * 18) + 'px)';
+            input.style.setProperty('--range-progress', (ratio * 100) + '%');
         }
 
         function rateFor(button) {

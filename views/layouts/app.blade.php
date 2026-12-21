@@ -3374,9 +3374,13 @@
                         <h5>CloudLab Latam</h5>
                     </div>
                     <p class="footer-claim">{{ __('messages.landing.eyebrow') }}</p>
-                    <p style="color: #cbd5e0; line-height: 1.6;">
+                    <p style="color: #94a3b8; line-height: 1.6; font-size: 0.9rem;">
                         {{ __('messages.footer.description') }}
                     </p>
+                    <a href="{{ route('documentation.index') }}" class="footer-trust-line">
+                        <i class="bi bi-shield-check" aria-hidden="true"></i>
+                        <span>{{ __('messages.footer.compliance_badge') }}</span>
+                    </a>
                 </div>
 
                 <!-- Column 2: Enlaces Rápidos -->
@@ -3419,7 +3423,7 @@
                             </p>
                             <p>
                                 <strong>{{ __('messages.footer.phone') }}:</strong><br>
-                                +57 3208156396
+                                <a href="tel:+573208156396">+57 320 815 6396</a>
                             </p>
                             <p>
                                 <strong>{{ __('messages.footer.address') }}:</strong><br>

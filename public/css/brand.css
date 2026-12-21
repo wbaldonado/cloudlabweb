@@ -1,41 +1,60 @@
-/* CloudLab Latam — brand palette (matches logo: cyan + magenta on deep black) */
+/* CloudLab Latam — brand palette & design tokens (Obsidian + Precision Cyan + subtle brand violet) */
 :root {
     --brand-black: #05070a;
     --brand-ink: #0a1220;
-    --brand-ink-soft: #121c2e;
+    --brand-ink-soft: #111c30;
+    --brand-slate-900: #0f172a;
+    --brand-slate-800: #1e293b;
+    --brand-slate-600: #475569;
+    --brand-slate-500: #64748b;
+    --brand-slate-200: #e2e8f0;
+    --brand-slate-100: #f1f5f9;
+    --brand-slate-50: #f8fafc;
+
     --brand-cyan: #00e5ff;
     --brand-cyan-soft: #7ef9ff;
     --brand-cyan-dark: #00a8c5;
-    --brand-cyan-ink: #0a6d80;
+    --brand-cyan-ink: #075f73;
     --brand-magenta: #e040fb;
-    --brand-purple: #9d00ff;
-    --brand-magenta-soft: #ffb7ff;
-    --brand-text-on-dark: #e0fbfc;
-    --brand-text-muted-on-dark: #8eb8bc;
+    --brand-purple: #7c3aed;
+    --brand-magenta-soft: #f5d0fe;
+    --brand-emerald: #10b981;
+
+    --brand-text-on-dark: #f1f5f9;
+    --brand-text-muted-on-dark: #94a3b8;
 
     /* Site tokens (cloudlab.css + pages) */
     --cl-black: var(--brand-black);
-    --cl-navy: var(--brand-black);
-    --cl-navy-light: var(--brand-ink);
+    --cl-navy: var(--brand-ink);
+    --cl-navy-light: var(--brand-ink-soft);
     --cl-primary: var(--brand-cyan);
     --cl-primary-hover: var(--brand-cyan-dark);
+    --cl-primary-ink: var(--brand-cyan-ink);
     --cl-secondary: var(--brand-magenta);
     --cl-secondary-hover: var(--brand-purple);
     --cl-accent: var(--brand-purple);
-    --cl-text: #0a1220;
-    --cl-text-muted: #4a6670;
+    --cl-text: var(--brand-slate-900);
+    --cl-text-muted: var(--brand-slate-600);
     --cl-text-light: var(--brand-text-on-dark);
-    --cl-bg: #f2fbfc;
-    --cl-bg-alt: #e8f8fa;
+    --cl-bg: #f8fafc;
+    --cl-bg-alt: #f1f5f9;
     --cl-card: #ffffff;
-    --cl-border: rgba(0, 229, 255, 0.2);
-    --cl-shadow: 0 8px 30px rgba(5, 7, 10, 0.1);
-    --cl-radius: 14px;
-    --cl-gradient: linear-gradient(135deg, var(--brand-cyan) 0%, var(--brand-purple) 100%);
+    --cl-border: rgba(15, 23, 42, 0.08);
+    --cl-border-strong: rgba(15, 23, 42, 0.14);
+    --cl-border-accent: rgba(0, 168, 197, 0.35);
+    --cl-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --cl-shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+    --cl-shadow: 0 10px 30px -8px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04);
+    --cl-shadow-lg: 0 20px 50px -12px rgba(5, 7, 10, 0.14), 0 4px 16px rgba(15, 23, 42, 0.06);
+    --cl-radius-sm: 10px;
+    --cl-radius: 16px;
+    --cl-radius-lg: 22px;
+    --cl-gradient: linear-gradient(135deg, var(--brand-cyan) 0%, #6366f1 55%, var(--brand-magenta) 100%);
+    --cl-gradient-accent: linear-gradient(90deg, var(--brand-cyan) 0%, #818cf8 60%, var(--brand-magenta) 100%);
     --cl-gradient-soft: linear-gradient(135deg, var(--brand-cyan-soft) 0%, var(--brand-magenta-soft) 100%);
-    --cl-glow-cyan: rgba(0, 229, 255, 0.45);
-    --cl-glow-magenta: rgba(224, 64, 251, 0.4);
-    --cl-glow-purple: rgba(157, 0, 255, 0.35);
+    --cl-glow-cyan: rgba(0, 229, 255, 0.25);
+    --cl-glow-magenta: rgba(224, 64, 251, 0.22);
+    --cl-glow-purple: rgba(124, 58, 237, 0.24);
 
     /* Legacy aliases used in layouts/app.blade.php inline CSS */
     --primary: var(--brand-cyan);
