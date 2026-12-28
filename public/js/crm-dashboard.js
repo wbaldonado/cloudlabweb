@@ -52,7 +52,131 @@
 
     const emailForm = document.getElementById('crmEmailForm');
     const emailModal = document.getElementById('emailModal');
+    const emailEditor = document.getElementById('crmEmailEditor');
+    const emailBodyField = document.getElementById('crmEmailBody');
+    const emailImageInput = document.getElementById('crmEmailImage');
+    const emailMediaStatus = document.getElementById('crmEmailMediaStatus');
     let emailSendUrl = '';
+
+    function syncEmailBody() {
+        if (emailBodyField && emailEditor) {
+            emailBodyField.value = emailEditor.innerHTML.trim();
+        }
+    }
+
+    function emailEditorIsEmpty() {
+        if (!emailEditor) return true;
+        const text = (emailEditor.textContent || '').replace(/\u00a0/g, ' ').trim();
+        return text === '' && !emailEditor.querySelector('img');
+    }
+
+    function setEmailMediaStatus(message, isError) {
+        if (!emailMediaStatus) return;
+        emailMediaStatus.textContent = message || '';
+        emailMediaStatus.className = 'small ' + (isError ? 'text-danger' : 'text-muted');
+    }
+
+    function insertEmailImage(url) {
+        if (!emailEditor || !url) return;
+        emailEditor.focus();
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = '';
+        img.setAttribute('style', 'max-width: 100%; height: auto');
+        const selection = window.getSelection();
+        if (selection && selection.rangeCount && emailEditor.contains(selection.anchorNode)) {
+            const range = selection.getRangeAt(0);
+            range.deleteContents();
+            range.insertNode(img);
+            range.setStartAfter(img);
+            range.collapse(true);
+            selection.removeAllRanges();
+            selection.addRange(range);
+        } else {
+            emailEditor.appendChild(img);
+        }
+        syncEmailBody();
+    }
+
+    async function uploadEmailImage(file) {
+        if (!file) return;
+        if (file.size > 8 * 1024 * 1024) {
+            setEmailMediaStatus('La imagen supera 8 MB.', true);
+            return;
+        }
+        const mediaUrl = root.dataset.emailMedia;
+        if (!mediaUrl) {
+            setEmailMediaStatus('No está configurada la subida de imágenes.', true);
+            return;
+        }
+        setEmailMediaStatus('Subiendo imagen…');
+        const fd = new FormData();
+        fd.append('type', 'image');
+        fd.append('file', file);
+        fd.append('_token', csrf);
+        try {
+            const response = await fetch(mediaUrl, {
+                method: 'POST',
+                headers,
+                body: fd,
+                credentials: 'same-origin',
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || !data.success || !data.url) {
+                setEmailMediaStatus(data.message || 'No se pudo subir la imagen.', true);
+                return;
+            }
+            insertEmailImage(data.url);
+            setEmailMediaStatus('Imagen insertada.');
+        } catch (err) {
+            setEmailMediaStatus('No se pudo subir la imagen.', true);
+        }
+    }
+
+    if (emailEditor) {
+        emailEditor.addEventListener('input', syncEmailBody);
+        emailEditor.addEventListener('paste', function (e) {
+            const items = e.clipboardData ? Array.from(e.clipboardData.items) : [];
+            const imageItem = items.find((item) => item.type.startsWith('image/'));
+            if (imageItem) {
+                e.preventDefault();
+                uploadEmailImage(imageItem.getAsFile());
+                return;
+            }
+            e.preventDefault();
+            const text = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
+            document.execCommand('insertText', false, text);
+        });
+    }
+
+    document.querySelectorAll('[data-crm-email-cmd]').forEach((btn) => {
+        btn.addEventListener('mousedown', (e) => e.preventDefault());
+        btn.addEventListener('click', () => {
+            const cmd = btn.getAttribute('data-crm-email-cmd');
+            if (!emailEditor) return;
+            emailEditor.focus();
+            if (cmd === 'createLink') {
+                const url = window.prompt('URL del enlace (https://…)', 'https://');
+                if (!url) return;
+                if (!/^(https?:\/\/|mailto:)/i.test(url.trim())) {
+                    setEmailMediaStatus('El enlace debe empezar por https:// o mailto:.', true);
+                    return;
+                }
+                document.execCommand('createLink', false, url.trim());
+            } else if (cmd === 'image') {
+                emailImageInput?.click();
+            } else {
+                document.execCommand(cmd, false, null);
+            }
+            syncEmailBody();
+        });
+    });
+
+    emailImageInput?.addEventListener('change', function () {
+        const file = this.files && this.files[0];
+        this.value = '';
+        uploadEmailImage(file);
+    });
 
     const contactFields = ['first_name', 'last_name', 'email', 'phone', 'job_title', 'lifecycle_stage', 'company_id', 'owner_id', 'notes'];
     const companyFields = ['name', 'industry', 'website', 'phone', 'address', 'city', 'state', 'country', 'zip_code', 'description'];
@@ -635,6 +759,9 @@
         if (!emailForm || !emailModal) return;
         emailSendUrl = url;
         emailForm.reset();
+        if (emailEditor) emailEditor.innerHTML = '';
+        if (emailBodyField) emailBodyField.value = '';
+        setEmailMediaStatus('');
         clearErrors('email');
         document.getElementById('crmEmailTo').value = `${name} <${to}>`;
         document.getElementById('emailModalTitle').textContent = `Email a ${name}`;
@@ -645,6 +772,11 @@
         e.preventDefault();
         if (!emailSendUrl) return;
         clearErrors('email');
+        syncEmailBody();
+        if (emailEditorIsEmpty()) {
+            showErrors('email', { message: 'Escribe el mensaje o inserta una imagen.' });
+            return;
+        }
         const submitBtn = document.getElementById('crmEmailSubmit');
         if (submitBtn) submitBtn.disabled = true;
 

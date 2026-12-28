@@ -24,7 +24,8 @@ class CrmOutboundEmail extends Mailable
         $fromName = (string) (config('mail.from.name') ?: config('app.name'));
 
         $mailable = $this->subject($this->emailSubject)
-            ->view('emails.crm_outbound');
+            ->view('emails.crm_outbound')
+            ->text('emails.crm_outbound_plain');
 
         if (filter_var($fromAddress, FILTER_VALIDATE_EMAIL)) {
             $mailable->from($fromAddress, $fromName)

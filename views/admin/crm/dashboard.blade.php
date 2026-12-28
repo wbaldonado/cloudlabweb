@@ -3,7 +3,7 @@
 @section('title', 'CRM - Dashboard')
 
 @push('styles')
-<link rel="stylesheet" href="{{ \App\Support\Branding::assetUrl('css/crm-dashboard.css') }}?v=tabs-2">
+<link rel="stylesheet" href="{{ \App\Support\Branding::assetUrl('css/crm-dashboard.css') }}?v=email-format-1">
 @endpush
 
 @section('content')
@@ -45,7 +45,8 @@
      data-contacts-total="{{ $contacts->total() }}"
      data-companies-total="{{ $companies->total() }}"
      data-contacts-q="{{ $search }}"
-     data-contacts-stage="{{ $stageFilter }}">
+     data-contacts-stage="{{ $stageFilter }}"
+     data-email-media="{{ route('admin.crm.email.media') }}">
 
     <div class="crm-topbar">
         <div>
@@ -597,8 +598,8 @@
 @endsection
 
 @push('scripts')
-<script src="{{ \App\Support\Branding::assetUrl('js/crm-dashboard.js') }}?v=tabs-2" nonce="{{ $cspNonce ?? '' }}"></script>
-<script src="{{ \App\Support\Branding::alternateAssetUrl('js/crm-dashboard.js') }}?v=tabs-2" nonce="{{ $cspNonce ?? '' }}"></script>
+<script src="{{ \App\Support\Branding::assetUrl('js/crm-dashboard.js') }}?v=email-format-1" nonce="{{ $cspNonce ?? '' }}"></script>
+<script src="{{ \App\Support\Branding::alternateAssetUrl('js/crm-dashboard.js') }}?v=email-format-1" nonce="{{ $cspNonce ?? '' }}"></script>
 <script nonce="{{ $cspNonce ?? '' }}">
 (function () {
     var root = document.getElementById('crmDashboard');

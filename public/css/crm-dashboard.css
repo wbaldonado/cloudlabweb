@@ -735,6 +735,33 @@
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
+.crm-email-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-bottom: 0.5rem;
+}
+.crm-email-editor {
+    min-height: 180px;
+    max-height: 320px;
+    overflow: auto;
+    background: #fff;
+    border: 1px solid #ced4da;
+    border-radius: 0.375rem;
+    padding: 0.65rem 0.75rem;
+    line-height: 1.5;
+}
+.crm-email-editor:focus {
+    border-color: #0a6d80;
+    outline: 0;
+    box-shadow: 0 0 0 0.2rem rgba(10, 109, 128, 0.15);
+}
+.crm-email-editor img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0.75rem 0;
+}
 .crm-history-table {
     font-size: 0.9rem;
 }

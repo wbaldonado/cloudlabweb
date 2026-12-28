@@ -8,6 +8,7 @@ use App\Models\CRM\Activity;
 use App\Models\CRM\Contact;
 use App\Models\CRM\EmailMessage;
 use App\Support\CrmEmail;
+use App\Support\CrmHtml;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -26,8 +27,18 @@ class ContactEmailController extends Controller
 
         $validated = $request->validate([
             'subject' => 'required|string|max:255',
-            'body' => 'required|string|max:20000',
+            'body' => 'required|string|max:100000',
         ]);
+
+        $body = CrmHtml::sanitize($validated['body']);
+        if (CrmHtml::isEmpty($body)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Escribe el mensaje o inserta una imagen.',
+                'errors' => ['body' => ['Escribe el mensaje o inserta una imagen.']],
+            ], 422);
+        }
+        $validated['body'] = $body;
 
         $smtpHost = (string) config('mail.mailers.smtp.host');
         $smtpUser = (string) config('mail.mailers.smtp.username');
@@ -112,7 +123,7 @@ class ContactEmailController extends Controller
                 'contact_id' => $contact->id,
                 'company_id' => $contact->company_id,
                 'owner_id' => auth()->id(),
-                'notes' => Str::limit($validated['body'], 1000, ''),
+                'notes' => Str::limit(CrmHtml::plain($validated['body']), 1000, ''),
                 'due_date' => now()->toDateString(),
             ]);
         } catch (\Throwable $e) {

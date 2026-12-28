@@ -159,6 +159,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'admin.time
     Route::put('crm/companies/{company}', [CRMCompanyController::class, 'update'])->name('crm.companies.update');
     Route::delete('crm/companies/{company}', [CRMCompanyController::class, 'destroy'])->name('crm.companies.destroy');
     Route::post('crm/contacts/{contact}/email', [CRMContactEmailController::class, 'store'])->name('crm.contacts.email.store');
+    Route::post('crm/email-media', [CRMCampaignController::class, 'uploadMedia'])->name('crm.email.media');
     Route::get('crm/contacts/{contact}/campaigns', [CRMContactController::class, 'campaigns'])->name('crm.contacts.campaigns');
     Route::post('crm/contacts', [CRMContactController::class, 'store'])->name('crm.contacts.store');
     Route::post('crm/contacts/bulk-destroy', [CRMContactController::class, 'bulkDestroy'])->name('crm.contacts.bulk-destroy');

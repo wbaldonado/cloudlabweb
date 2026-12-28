@@ -258,8 +258,24 @@
                         <input type="text" name="subject" class="form-control" required maxlength="255">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Mensaje *</label>
-                        <textarea name="body" class="form-control" rows="8" required maxlength="20000"></textarea>
+                        <label class="form-label" for="crmEmailEditor">Mensaje *</label>
+                        <div class="crm-email-toolbar" role="toolbar" aria-label="Formato del correo">
+                            <button type="button" class="btn btn-sm btn-outline-dark" data-crm-email-cmd="bold" title="Negrita"><i class="bi bi-type-bold"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-dark" data-crm-email-cmd="italic" title="Cursiva"><i class="bi bi-type-italic"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-dark" data-crm-email-cmd="underline" title="Subrayado"><i class="bi bi-type-underline"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-dark" data-crm-email-cmd="insertUnorderedList" title="Lista"><i class="bi bi-list-ul"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-dark" data-crm-email-cmd="insertOrderedList" title="Lista numerada"><i class="bi bi-list-ol"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-dark" data-crm-email-cmd="justifyLeft" title="Alinear a la izquierda"><i class="bi bi-text-left"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-dark" data-crm-email-cmd="justifyCenter" title="Centrar"><i class="bi bi-text-center"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-dark" data-crm-email-cmd="createLink" title="Enlace"><i class="bi bi-link-45deg"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-dark" data-crm-email-cmd="image" title="Insertar imagen"><i class="bi bi-image"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-crm-email-cmd="removeFormat" title="Quitar formato"><i class="bi bi-eraser"></i></button>
+                        </div>
+                        <div id="crmEmailEditor" class="crm-email-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Cuerpo del correo"></div>
+                        <input type="hidden" name="body" id="crmEmailBody" value="">
+                        <input type="file" id="crmEmailImage" class="d-none" accept="image/jpeg,image/png,image/gif,image/webp">
+                        <div class="form-text">Puedes dar formato al texto e insertar imágenes JPG, PNG, GIF o WebP de hasta 8 MB.</div>
+                        <div id="crmEmailMediaStatus" class="small text-muted" role="status"></div>
                     </div>
                     <div id="crmEmailFormErrors" class="alert alert-danger d-none"></div>
                 </div>
