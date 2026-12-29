@@ -145,8 +145,8 @@ document.addEventListener('DOMContentLoaded', function () {
     initAutomationFlow();
 
     var root = document.querySelector('[data-landing]');
-    if (root) {
-        var calc = root.querySelector('.cl-calc');
+    var calc = root ? root.querySelector('.cl-calc') : null;
+    if (root && calc) {
         var people = document.getElementById('cl-people');
         var hours = document.getElementById('cl-hours');
         var rate = document.getElementById('cl-rate');

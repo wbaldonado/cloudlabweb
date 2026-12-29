@@ -84,6 +84,14 @@ class BlogController extends Controller
             }
 
             if (!$blog) {
+                $redirected = Blog::findPublishedBySlugOrRedirect($rawSlug);
+                if ($redirected && $redirected->slug !== $rawSlug) {
+                    return redirect()->route('blogs.show', ['slug' => $redirected->slug], 301);
+                }
+                $blog = $redirected;
+            }
+
+            if (!$blog) {
                 Log::warning('Blog post not found', [
                     'requested_slug' => $rawSlug,
                     'ip' => request()->ip(),
@@ -146,9 +154,8 @@ class BlogController extends Controller
     public function rate(Request $request, $slug)
     {
         $slug = request()->route('slug', $slug);
-        $blog = Blog::where('slug', $slug)
-            ->where('is_published', true)
-            ->firstOrFail();
+        $blog = Blog::findPublishedBySlugOrRedirect((string) $slug);
+        abort_unless($blog, 404);
 
         $validated = $request->validate([
             'rating' => 'required|integer|min:1|max:5',
@@ -191,9 +198,8 @@ class BlogController extends Controller
             return redirect()->back();
         }
 
-        $blog = Blog::where('slug', $slug)
-            ->where('is_published', true)
-            ->firstOrFail();
+        $blog = Blog::findPublishedBySlugOrRedirect((string) $slug);
+        abort_unless($blog, 404);
 
         $validated = $request->validate([
             'visitor_name' => 'required|string|max:255',

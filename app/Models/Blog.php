@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Support\PublicMedia;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class Blog extends Model
@@ -137,7 +139,7 @@ class Blog extends Model
                 $blog->slug = static::cleanSlug($blog->slug);
             }
             if ($blog->slug === '' || $blog->slug === null) {
-                $blog->slug = 'post-' . ($blog->id ?: uniqid()) . '-' . uniqid();
+                $blog->slug = static::uniqueSlugFromTitle((string) $blog->title, $blog->id ? (int) $blog->id : null);
             }
         });
     }
@@ -164,6 +166,56 @@ class Blog extends Model
         $slug = Str::slug($slug);
         
         return $slug;
+    }
+
+    public static function uniqueSlugFromTitle(string $title, ?int $ignoreId = null): string
+    {
+        $cleanTitle = trim(html_entity_decode(strip_tags($title), ENT_QUOTES, 'UTF-8'));
+        $baseSlug = Str::slug($cleanTitle);
+        if ($baseSlug === '') {
+            $baseSlug = 'articulo';
+        }
+
+        $slug = $baseSlug;
+        $counter = 1;
+        while (static::query()
+            ->where('slug', $slug)
+            ->when($ignoreId, fn ($query) => $query->where('id', '!=', $ignoreId))
+            ->exists()) {
+            $slug = $baseSlug . '-' . $counter;
+            $counter++;
+        }
+
+        return $slug;
+    }
+
+    public static function findPublishedBySlugOrRedirect(string $slug): ?self
+    {
+        $slug = trim($slug);
+        if ($slug === '') {
+            return null;
+        }
+
+        $blog = static::query()
+            ->where('is_published', true)
+            ->where(function ($query) use ($slug) {
+                $query->where('slug', $slug)
+                    ->orWhereRaw('LOWER(slug) = ?', [strtolower($slug)]);
+            })
+            ->first();
+        if ($blog) {
+            return $blog;
+        }
+
+        if (! Schema::hasTable('blog_slug_redirects')) {
+            return null;
+        }
+
+        $blogId = DB::table('blog_slug_redirects')->where('old_slug', $slug)->value('blog_id');
+
+        return $blogId
+            ? static::query()->where('is_published', true)->find($blogId)
+            : null;
     }
     
     /**

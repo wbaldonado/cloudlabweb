@@ -43,6 +43,25 @@
                 </div>
             @endif
 
+            @if(!empty($service['related_slugs']))
+                <h2 class="cl-section-title mt-5">{{ __('messages.services.related_services_title') }}</h2>
+                <ul>
+                    @foreach($service['related_slugs'] as $relatedSlug)
+                        @php
+                            $related = collect(config('seo_services.pages'))->firstWhere('slug', $relatedSlug);
+                            $relatedCopy = $related[app()->getLocale()] ?? ($related['es'] ?? null);
+                        @endphp
+                        @if($relatedCopy)
+                            <li>
+                                <a href="{{ route('services.show', ['slug' => $relatedSlug]) }}" class="cl-link-read">
+                                    {{ app()->getLocale() === 'en' ? 'View '.$relatedCopy['nav'] : 'Ver '.$relatedCopy['nav'] }}
+                                </a>
+                            </li>
+                        @endif
+                    @endforeach
+                </ul>
+            @endif
+
             <h2 class="cl-section-title mt-5">{{ __('messages.services.related_title') }}</h2>
             @if($relatedProject)
                 <p>

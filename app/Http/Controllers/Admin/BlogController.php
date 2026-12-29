@@ -50,7 +50,7 @@ class BlogController extends Controller
 
         // Ensure slug is set (production safeguard if model events did not run)
         if (empty(trim((string) $blog->slug))) {
-            $blog->update(['slug' => 'post-' . $blog->id . '-' . uniqid()]);
+            $blog->update(['slug' => Blog::uniqueSlugFromTitle((string) $blog->title, (int) $blog->id)]);
         }
 
         return redirect()->route('admin.blogs.index')->with('success', 'Blog created successfully.');

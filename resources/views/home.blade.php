@@ -23,7 +23,7 @@
                             <span>{{ __('messages.landing.schedule') }}</span>
                             <i class="bi bi-arrow-right" aria-hidden="true"></i>
                         </a>
-                        <a href="#servicios" class="cl-btn-outline cl-btn-outline--on-dark">{{ __('messages.landing.see_services') }}</a>
+                        <a href="#casos" class="cl-btn-outline cl-btn-outline--on-dark">{{ __('messages.landing.see_services') }}</a>
                     </div>
                     <ul class="cl-hero-facts-row" aria-label="{{ __('messages.landing.facts') }}">
                         <li><i class="bi bi-clock-history" aria-hidden="true"></i> {{ __('messages.landing.hero_fact_delivery') }}</li>
@@ -98,7 +98,7 @@
                         <li>{{ __('messages.landing.pillar_ai_item_2') }}</li>
                         <li>{{ __('messages.landing.pillar_ai_item_3') }}</li>
                     </ul>
-                    <a href="{{ route('services.show', ['slug' => 'agentes-de-ia']) }}" class="cl-link-read">{{ __('messages.landing.see_service') }} <i class="bi bi-arrow-right"></i></a>
+                    <a href="{{ route('services.show', ['slug' => 'agentes-de-ia']) }}" class="cl-link-read">{{ __('messages.landing.see_ai') }} <i class="bi bi-arrow-right"></i></a>
                 </article>
                 <article class="cl-offer-card">
                     <div class="cl-offer-card__head">
@@ -112,7 +112,7 @@
                         <li>{{ __('messages.landing.auto_item_2') }}</li>
                         <li>{{ __('messages.landing.auto_item_3') }}</li>
                     </ul>
-                    <a href="{{ route('services.show', ['slug' => 'automatizacion-power-automate']) }}" class="cl-link-read">{{ __('messages.landing.see_service') }} <i class="bi bi-arrow-right"></i></a>
+                    <a href="{{ route('services.show', ['slug' => 'automatizacion-power-automate']) }}" class="cl-link-read">{{ __('messages.landing.see_automate') }} <i class="bi bi-arrow-right"></i></a>
                 </article>
                 <article class="cl-offer-card">
                     <div class="cl-offer-card__head">
@@ -126,66 +126,9 @@
                         <li>{{ __('messages.landing.pillar_data_item_2') }}</li>
                         <li>{{ __('messages.landing.pillar_data_item_3') }}</li>
                     </ul>
-                    <a href="{{ route('services.show', ['slug' => 'microsoft-fabric-ingenieria-de-datos']) }}" class="cl-link-read">{{ __('messages.landing.see_service') }} <i class="bi bi-arrow-right"></i></a>
+                    <a href="{{ route('services.show', ['slug' => 'microsoft-fabric-ingenieria-de-datos']) }}" class="cl-link-read">{{ __('messages.landing.see_data') }} <i class="bi bi-arrow-right"></i></a>
                 </article>
             </div>
-        </div>
-    </section>
-
-    <section class="cl-section" id="calculadora" data-landing data-locale="{{ app()->getLocale() }}">
-        <div class="container">
-            <span class="cl-section-kicker">{{ __('messages.landing.calc_kicker') }}</span>
-            <h2 class="cl-section-title">{{ __('messages.landing.calc_title') }}</h2>
-            <div class="cl-calc"
-                data-unit-person="{{ __('messages.landing.calc_unit_person') }}"
-                data-unit-people="{{ __('messages.landing.calc_unit_people') }}"
-                data-unit-hours="{{ __('messages.landing.calc_unit_hours') }}"
-                data-unit-rate="{{ __('messages.landing.calc_unit_rate') }}"
-                data-unit-month="{{ __('messages.landing.calc_unit_month') }}"
-                data-unit-year="{{ __('messages.landing.calc_unit_year') }}"
-                data-estimate-prefix="{{ __('messages.landing.calc_estimate_prefix') }}"
-                data-and="{{ __('messages.landing.calc_and') }}"
-                data-rate-label-usd="{{ __('messages.landing.calc_rate_usd') }}"
-                data-rate-label-cop="{{ __('messages.landing.calc_rate_cop') }}"
-                data-year-label-usd="{{ __('messages.landing.calc_year_usd') }}"
-                data-year-label-cop="{{ __('messages.landing.calc_year_cop') }}"
-                data-region-name-usd="{{ __('messages.landing.calc_region_usd') }}"
-                data-region-name-cop="{{ __('messages.landing.calc_region_cop') }}"
-                data-equiv="{{ __('messages.landing.calc_equiv') }}">
-                <div class="cl-calc-controls">
-                    <div class="cl-calc-regions" role="radiogroup" aria-label="{{ __('messages.landing.calc_region_label') }}">
-                        <button type="button" role="radio" data-region="usd" aria-checked="false">{{ __('messages.landing.calc_region_usd') }}</button>
-                        <button type="button" role="radio" data-region="cop" aria-checked="false">{{ __('messages.landing.calc_region_cop') }}</button>
-                    </div>
-                    <div class="cl-calc-presets" role="group" aria-label="{{ __('messages.landing.calc_title') }}">
-                        <button type="button" data-preset data-people="6" data-hours="10" data-rate-usd="32" data-rate-cop="35000" aria-pressed="false">{{ __('messages.landing.calc_preset_finance') }}</button>
-                        <button type="button" data-preset data-people="8" data-hours="6" data-rate-usd="28" data-rate-cop="28000" aria-pressed="false">{{ __('messages.landing.calc_preset_sales') }}</button>
-                        <button type="button" data-preset data-people="12" data-hours="8" data-rate-usd="22" data-rate-cop="18000" aria-pressed="false">{{ __('messages.landing.calc_preset_support') }}</button>
-                    </div>
-                    <label for="cl-people">{{ __('messages.landing.calc_people') }}</label>
-                    <div class="cl-range">
-                        <output class="cl-pill" id="cl-people-out" for="cl-people">8</output>
-                        <input id="cl-people" type="range" min="1" max="50" value="8">
-                    </div>
-                    <label for="cl-hours">{{ __('messages.landing.calc_hours') }}</label>
-                    <div class="cl-range">
-                        <output class="cl-pill" id="cl-hours-out" for="cl-hours">8</output>
-                        <input id="cl-hours" type="range" min="1" max="30" value="8">
-                    </div>
-                    <label id="cl-rate-label" for="cl-rate">{{ __('messages.landing.calc_rate_usd') }}</label>
-                    <div class="cl-range">
-                        <output class="cl-pill" id="cl-rate-out" for="cl-rate">25</output>
-                        <input id="cl-rate" type="range" min="8" max="80" step="1" value="25">
-                    </div>
-                </div>
-                <div class="cl-calc-results" aria-live="polite">
-                    <p class="cl-calc-hours"><span>{{ __('messages.landing.calc_month') }}</span> <strong id="cl-month">0</strong></p>
-                    <p class="cl-calc-money"><span id="cl-year-label">{{ __('messages.landing.calc_year_usd') }}</span> <strong id="cl-year">0</strong></p>
-                    <p class="cl-calc-equiv" id="cl-equiv" hidden></p>
-                    <a href="#contacto" class="cl-calc-cta" id="cl-calc-cta">{{ __('messages.landing.calc_cta') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-                </div>
-            </div>
-            <p class="cl-calc-note">{{ __('messages.landing.calc_note') }}</p>
         </div>
     </section>
 
@@ -203,7 +146,7 @@
                 <aside class="cl-agent-sample" aria-label="{{ __('messages.landing.agent_sample_label') }}">
                     <div class="cl-agent-sample__head">
                         <p class="cl-agent-sample__label">{{ __('messages.landing.agent_sample_label') }}</p>
-                        <span class="cl-agent-sample__badge"><i class="bi bi-patch-check-fill" aria-hidden="true"></i> {{ __('messages.landing.agent_live_badge') }}</span>
+                        <span class="cl-agent-sample__badge">{{ __('messages.landing.agent_live_badge') }}</span>
                     </div>
                     <p class="cl-agent-sample__q"><span>{{ __('messages.landing.agent_sample_who') }}</span> {{ __('messages.landing.agent_sample_question') }}</p>
                     <p class="cl-agent-sample__a"><span>{{ __('messages.landing.agent_sample_bot') }}</span> {{ __('messages.landing.agent_sample_answer') }}</p>
@@ -222,18 +165,18 @@
                 <div class="row g-4">
                     @foreach($featuredProjects as $project)
                         <div class="{{ $projectColClass }}">
-                            <article class="cl-card cl-glow-card cl-card--media {{ $featuredCount === 1 && $project->image_url ? 'cl-card--horizontal' : '' }}">
+                            <article class="cl-card cl-glow-card cl-card--media {{ $featuredCount === 1 && $project->image_url ? 'cl-card--horizontal cl-card--case' : '' }}">
                                 @if($project->image_url)
                                     <a href="{{ route('projects.show', ['slug' => $project->slug]) }}" class="cl-card-media-link">
-                                        <img src="{{ $project->image_url }}" class="cl-card-media" alt="{{ $project->translated('title') }}" width="640" height="360">
+                                        <img src="{{ $project->image_url }}" class="cl-card-media" alt="{{ $project->translated('title') }}" width="1400" height="820">
                                     </a>
                                 @endif
                                 <div class="cl-card-body">
                                     <span class="cl-badge">{{ __('messages.home.badge_project') }}</span>
                                     <h5>{{ $project->translated('title') }}</h5>
-                                    <p>{{ \Illuminate\Support\Str::limit($project->translated('description') ?: __('messages.home.card_placeholder'), $featuredCount === 1 ? 260 : 120) }}</p>
+                                    <p>{{ $project->slug === 'caso-de-exito-solucion-para-la-gestion-integral-de-un-taller-de-motocicletas' ? __('messages.landing.case_summary') : \Illuminate\Support\Str::limit($project->translated('description') ?: __('messages.home.card_placeholder'), $featuredCount === 1 ? 260 : 120) }}</p>
                                     <a href="{{ route('projects.show', ['slug' => $project->slug]) }}" class="cl-link-read">
-                                        {{ __('messages.blog.read_more') }} <i class="bi bi-arrow-right"></i>
+                                        {{ __('messages.landing.see_case') }} <i class="bi bi-arrow-right"></i>
                                     </a>
                                 </div>
                             </article>
@@ -342,6 +285,20 @@
         </div>
     </section>
 
+    <section class="cl-section cl-section--white" id="preguntas">
+        <div class="container">
+            <h2 class="cl-section-title">{{ __('messages.landing.faq_title') }}</h2>
+            <div class="cl-home-faq">
+                @for($i = 1; $i <= 5; $i++)
+                    <details class="cl-home-faq__item" @if($i === 1) open @endif>
+                        <summary>{{ __('messages.landing.faq_'.$i.'_q') }}</summary>
+                        <p>{{ __('messages.landing.faq_'.$i.'_a') }}</p>
+                    </details>
+                @endfor
+            </div>
+        </div>
+    </section>
+
     <section class="cl-section cl-section--white" id="blog">
         <div class="container">
             <div class="cl-section-header">
@@ -365,7 +322,7 @@
                                 <li>{{ __('messages.landing.pillar_ai_item_3') }}</li>
                             </ul>
                             <a href="{{ route('services.show', ['slug' => 'agentes-de-ia']) }}" class="cl-link-read mt-auto">
-                                {{ __('messages.landing.see_service') }} <i class="bi bi-arrow-right"></i>
+                                {{ __('messages.landing.see_ai') }} <i class="bi bi-arrow-right"></i>
                             </a>
                         </div>
                     </article>

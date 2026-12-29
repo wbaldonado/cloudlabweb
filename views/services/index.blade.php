@@ -21,7 +21,7 @@
                             <h2 class="h4">{{ $copy['h1'] }}</h2>
                             <p>{{ $copy['excerpt'] }}</p>
                             <a href="{{ route('services.show', ['slug' => $service['slug']]) }}" class="cl-link-read">
-                                {{ __('messages.home.service_link') }} <i class="bi bi-arrow-right"></i>
+                                {{ app()->getLocale() === 'en' ? 'View '.$copy['nav'] : 'Ver '.$copy['nav'] }} <i class="bi bi-arrow-right"></i>
                             </a>
                         </article>
                     </div>

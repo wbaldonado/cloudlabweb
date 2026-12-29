@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\LocalizedUrl;
 use Illuminate\Support\Str;
 
 class SEOService
@@ -16,16 +17,17 @@ class SEOService
         
         return [
             'title' => $locale === 'es'
-                ? 'CloudLab Latam | Agentes de IA, Power Automate y Power BI'
-                : 'CloudLab Latam | AI Agents, Power Automate and Power BI',
+                ? 'Agentes de IA para empresas en Colombia | CloudLab Latam'
+                : 'AI Agents for Companies in Colombia | CloudLab Latam',
             'description' => $locale === 'es'
-                ? 'Ponemos agentes de IA a trabajar sobre tus procesos y datos, con Power Automate, Power BI y Microsoft Fabric. Solicita hoy una consulta gratuita.'
-                : 'We put AI agents to work on your processes and data, with Power Automate, Power BI, and Microsoft Fabric. Request your free consultation today.',
+                ? 'Agentes de IA, Power BI y Power Platform para empresas en Colombia y América Latina. Entregas en 2 a 4 semanas y sin permanencia. Agenda tu consulta gratuita.'
+                : 'AI agents, Power BI, and Power Platform for companies in Colombia and Latin America. Delivery in 2 to 4 weeks, with no minimum term. Book your free consultation.',
             'keywords' => $locale === 'es'
                 ? 'agentes de IA, inteligencia artificial, Copilot Studio, automatización en la nube, Power Automate, Power BI, Microsoft Fabric, América Latina'
                 : 'AI agents, artificial intelligence, Copilot Studio, cloud automation, Power Automate, Power BI, Microsoft Fabric, Latin America',
             'author' => 'CloudLab Latam',
             'og_type' => 'website',
+            'og_image' => LocalizedUrl::origin() . '/images/og-cover.png',
             'og_site_name' => 'CloudLab Latam',
             'twitter_card' => 'summary_large_image',
             'twitter_site' => '@cloudlablatam',
@@ -177,8 +179,8 @@ class SEOService
                         ? 'Agentes de IA y Power Platform | CloudLab Latam'
                         : 'AI Agents and Power Platform | CloudLab Latam',
                     'description' => $locale === 'es'
-                        ? 'Agentes de IA, Power Automate, Power BI, Microsoft Fabric y RPA para que la operación responda con sus propios datos. Pide una consulta gratuita.'
-                        : 'AI agents, Power Automate, Power BI, Microsoft Fabric, and RPA so the operation answers from its own data. Request a free consultation.',
+                        ? 'Agentes de IA, Power Platform, Power Automate, Power BI, Microsoft Fabric y RPA para que la operación responda con sus propios datos. Pide una consulta gratuita.'
+                        : 'AI agents, Power Platform, Power Automate, Power BI, Microsoft Fabric, and RPA so the operation answers from its own data. Request a free consultation.',
                 ]);
 
             case 'service':

@@ -40,10 +40,19 @@
 <meta property="og:site_name" content="{{ $meta['og_site_name'] }}">
 <meta property="og:locale" content="{{ $ogLocale }}">
 <meta property="og:locale:alternate" content="{{ $ogLocaleAlt }}">
-<meta property="og:image" content="{{ $meta['og_image'] ?? $baseUrl . '/images/logo.png' }}">
-<meta property="og:image:secure_url" content="{{ str_replace('http://', 'https://', $meta['og_image'] ?? $baseUrl . '/images/logo.png') }}">
+@php
+    $ogImage = $meta['og_image'] ?? (LocalizedUrl::origin() . '/images/og-cover.png');
+    $ogIsCover = str_contains($ogImage, '/images/og-cover.png');
+@endphp
+<meta property="og:image" content="{{ $ogImage }}">
+<meta property="og:image:secure_url" content="{{ str_replace('http://', 'https://', $ogImage) }}">
+@if($ogIsCover)
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+@elseif(str_contains($ogImage, '/images/logo.png'))
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="849">
+@endif
 <meta property="og:image:alt" content="{{ $meta['title'] }}">
 
 @if(($meta['og_type'] ?? '') === 'article' && isset($meta['article_published_time']))
@@ -60,7 +69,7 @@
 @endif
 <meta name="twitter:title" content="{{ $meta['title'] }}">
 <meta name="twitter:description" content="{{ $meta['description'] }}">
-<meta name="twitter:image" content="{{ $meta['og_image'] ?? $baseUrl . '/images/logo.png' }}">
+<meta name="twitter:image" content="{{ $ogImage }}">
 <meta name="twitter:image:alt" content="{{ $meta['title'] }}">
 
 <link rel="alternate" hreflang="es" href="{{ $meta['alternate_lang_es'] }}">
