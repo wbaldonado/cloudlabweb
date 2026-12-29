@@ -103,6 +103,7 @@ class CrmImapInbox
             'subject' => $subject,
         ]);
         \App\Services\SequenceProcessor::exitForContact($contact->id, 'reply');
+        \App\Services\EmailSequenceProcessor::stopForContact($contact->id, 'reply');
 
         Activity::create([
             'title' => 'Respuesta: ' . Str::limit($subject, 100, ''),

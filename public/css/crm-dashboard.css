@@ -991,6 +991,32 @@
 .crm-sequence-form {
     padding: 0 1rem 0.5rem;
 }
+.crm-email-seq-phase {
+    border: 1px solid var(--crm-border, #e4e7ec);
+    border-radius: 12px;
+    padding: 0.9rem;
+}
+.crm-email-seq-contacts {
+    max-height: 180px;
+    overflow: auto;
+    border: 1px solid var(--crm-border, #e4e7ec);
+    border-radius: 10px;
+    padding: 0.6rem 0.8rem;
+}
+.crm-email-seq-kpis {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.35rem 0.75rem;
+    font-size: 0.85rem;
+}
+.crm-email-seq-kpis--wide {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 900px) {
+    .crm-email-seq-kpis--wide {
+        grid-template-columns: 1fr 1fr;
+    }
+}
 @media (max-width: 900px) {
     .crm-wa-chat {
         grid-template-columns: 1fr;

@@ -12,12 +12,14 @@ use App\Models\CRM\Contact;
 use App\Models\CRM\ContentClick;
 use App\Models\CRM\Deal;
 use App\Models\CRM\EmailMessage;
+use App\Models\CRM\EmailSequence;
 use App\Models\CRM\EmailTemplate;
 use App\Models\KnowledgeBase;
 use App\Models\Project;
 use App\Models\WhatsApp\Message as WhatsAppMessage;
 use App\Models\User;
 use App\Support\CrmAccess;
+use App\Support\EmailSequenceStats;
 use App\Support\WhatsApp\WhatsAppInbox;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -88,6 +90,13 @@ class DashboardController extends Controller
         $whatsappStats = $this->whatsappStatsFor($contacts);
         $whatsappThreads = $this->whatsappThreads();
         $outboundEmails = $this->outboundEmails($mailFilter);
+        $emailSequences = $this->hasTable('email_sequences')
+            ? EmailSequence::query()->with(['steps', 'enrollments'])->withCount('enrollments')->latest()->get()
+            : collect();
+        $emailSequenceStats = [];
+        foreach ($emailSequences as $emailSequence) {
+            $emailSequenceStats[$emailSequence->id] = EmailSequenceStats::forSequence($emailSequence);
+        }
 
         return view('admin.crm.dashboard', [
             'stats' => $stats,
@@ -116,6 +125,9 @@ class DashboardController extends Controller
             'sequences' => $this->hasTable('campaign_sequences')
                 ? CampaignSequence::query()->with('steps.template')->withCount('enrollments')->latest()->get()
                 : collect(),
+            'emailSequences' => $emailSequences,
+            'emailSequenceStats' => $emailSequenceStats,
+            'emailSequenceTotals' => EmailSequenceStats::totalsFor($emailSequences),
             'emailTemplates' => $this->hasTable('crm_email_templates')
                 ? EmailTemplate::query()->orderBy('name')->get(['id', 'name'])
                 : collect(),

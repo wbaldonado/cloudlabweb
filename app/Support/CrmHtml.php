@@ -93,9 +93,12 @@ class CrmHtml
         $contact->loadMissing('company');
         $values = [
             'name' => (string) $contact->full_name,
+            'nombre' => (string) $contact->full_name,
             'first_name' => (string) $contact->first_name,
             'company' => (string) ($contact->company?->name ?? ''),
+            'empresa' => (string) ($contact->company?->name ?? ''),
             'email' => (string) ($contact->email ?? ''),
+            'cargo' => (string) ($contact->job_title ?? ''),
         ];
 
         foreach ($values as $key => $value) {

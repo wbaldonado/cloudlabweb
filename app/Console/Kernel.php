@@ -17,6 +17,7 @@ class Kernel extends ConsoleKernel
     {
         $schedule->command('crm:fetch-inbox')->everyTenMinutes();
         $schedule->command('crm:process-sequences')->everyFifteenMinutes()->withoutOverlapping();
+        $schedule->command('crm:process-email-sequences')->everyFiveMinutes()->withoutOverlapping();
         $schedule->call(function () {
             \Illuminate\Support\Facades\Cache::put('crm:schedule:heartbeat', now()->timestamp, now()->addDay());
         })->everyMinute();

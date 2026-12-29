@@ -7,6 +7,7 @@ use App\Jobs\SendCampaignBatch;
 use App\Models\CRM\Campaign;
 use App\Models\CRM\CampaignRecipient;
 use App\Models\CRM\Contact;
+use App\Models\CRM\EmailSequence;
 use App\Models\CRM\EmailTemplate;
 use App\Models\CRM\EmailUnsubscribe;
 use App\Support\Branding;
@@ -38,7 +39,11 @@ class CampaignController extends Controller
             return $this->campaignsSetupView();
         }
 
-        return view('admin.crm.campaigns.index', compact('campaigns'));
+        $emailSequences = Schema::hasTable('email_sequences')
+            ? EmailSequence::query()->with('steps')->withCount('enrollments')->latest()->get()
+            : collect();
+
+        return view('admin.crm.campaigns.index', compact('campaigns', 'emailSequences'));
     }
 
     public function create()

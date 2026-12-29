@@ -16,6 +16,7 @@ class CrmOutboundEmail extends Mailable
         public string $emailSubject,
         public string $emailBody,
         public string $crmMessageId,
+        public array $extraHeaders = [],
     ) {}
 
     public function build(): self
@@ -35,15 +36,22 @@ class CrmOutboundEmail extends Mailable
         // Custom Message-ID helps match replies later; never block sending if it fails.
         try {
             $id = trim($this->crmMessageId, "<> \t\n\r");
-            if ($id !== '') {
-                $mailable->withSymfonyMessage(function ($message) use ($id) {
-                    $headers = $message->getHeaders();
+            $extraHeaders = $this->extraHeaders;
+            $mailable->withSymfonyMessage(function ($message) use ($id, $extraHeaders) {
+                $headers = $message->getHeaders();
+                if ($id !== '') {
                     if ($headers->has('Message-ID')) {
                         $headers->remove('Message-ID');
                     }
                     $headers->addIdHeader('Message-ID', $id);
-                });
-            }
+                }
+                foreach ($extraHeaders as $name => $value) {
+                    if ($headers->has($name)) {
+                        $headers->remove($name);
+                    }
+                    $headers->addTextHeader($name, $value);
+                }
+            });
         } catch (\Throwable) {
             // ignore — Symfony will generate a default Message-ID
         }

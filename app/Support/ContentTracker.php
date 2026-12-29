@@ -66,12 +66,12 @@ class ContentTracker
     public static function detectFromUrl(?string $url): ?array
     {
         $url = (string) $url;
-        if (preg_match('#/blogs/([^/?#]+)#i', $url, $match)) {
+        if (preg_match('~/blogs/([^/?#]+)~i', $url, $match)) {
             $blog = Blog::query()->where('slug', $match[1])->first();
 
             return $blog ? ['Blog', $blog->id] : null;
         }
-        if (preg_match('#/projects/([^/?#]+)#i', $url, $match)) {
+        if (preg_match('~/projects/([^/?#]+)~i', $url, $match)) {
             $project = Project::query()->where('slug', $match[1])->first();
 
             return $project ? ['Project', $project->id] : null;

@@ -139,6 +139,7 @@ class EmailDeliverability
             app(\App\Services\LeadScoringService::class)->apply($contact->fresh(), 'disqualify', [
                 'reason' => $reason,
             ]);
+            \App\Services\EmailSequenceProcessor::stopForContact($contact->id, 'unsubscribe');
         }
     }
 }

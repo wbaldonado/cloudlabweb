@@ -343,6 +343,7 @@ class CampaignMailer
                 ]);
             }
             \App\Services\SequenceProcessor::exitForContact($recipient->contact->id, 'click');
+            \App\Services\EmailSequenceProcessor::stopForContact($recipient->contact->id, 'click');
             $detected = \App\Support\ContentTracker::detectFromUrl($url);
             if ($detected) {
                 \App\Support\ContentTracker::record($detected[0], (int) $detected[1], $recipient->contact->id, $campaign->id);

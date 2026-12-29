@@ -104,6 +104,7 @@ class CrmEmailTracker
                 ]);
             }
             \App\Services\SequenceProcessor::exitForContact($message->contact->id, 'click');
+            \App\Services\EmailSequenceProcessor::stopForContact($message->contact->id, 'click');
             $detected = \App\Support\ContentTracker::detectFromUrl($url);
             if ($detected) {
                 \App\Support\ContentTracker::record($detected[0], (int) $detected[1], $message->contact->id, null);

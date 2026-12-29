@@ -25,6 +25,7 @@ use App\Http\Controllers\Admin\CRM\ImportController as CRMImportController;
 use App\Http\Controllers\Admin\CRM\CampaignController as CRMCampaignController;
 use App\Http\Controllers\Admin\CRM\QuoteController as CRMQuoteController;
 use App\Http\Controllers\Admin\CRM\SequenceController as CRMSequenceController;
+use App\Http\Controllers\Admin\CRM\EmailSequenceController as CRMEmailSequenceController;
 use App\Http\Controllers\Admin\CRM\WhatsAppChatController as CRMWhatsAppChatController;
 use App\Http\Controllers\Admin\CRM\ContentShareController as CRMContentShareController;
 use App\Http\Controllers\Admin\CRM\ContactBulkController as CRMContactBulkController;
@@ -193,9 +194,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'admin.time
     Route::get('crm/companies/{company}/timeline', [CRMCompanyController::class, 'timeline'])->name('crm.companies.timeline');
     Route::get('crm/campaigns', [AdminCrmController::class, 'campaigns'])->name('crm.campaigns.index');
     Route::get('crm/campaigns/create', [AdminCrmController::class, 'campaignsCreate'])->name('crm.campaigns.create');
+    Route::get('crm/campaigns/sequences/create', [CRMEmailSequenceController::class, 'create'])->name('crm.campaigns.sequences.create');
     Route::get('crm/campaigns/starters/{id}', [CRMCampaignController::class, 'loadStarterTemplate'])->name('crm.campaigns.starters.load');
     Route::get('crm/campaigns/templates/{slug}', [CRMCampaignController::class, 'loadTemplate'])->name('crm.campaigns.templates.load');
     Route::get('crm/campaigns/{campaign}', [CRMCampaignController::class, 'show'])->name('crm.campaigns.show');
+    Route::get('crm/email-sequences/{emailSequence}', [CRMEmailSequenceController::class, 'show'])->name('crm.email-sequences.show');
     Route::get('crm/deals/{deal}/quotes', [CRMQuoteController::class, 'index'])->name('crm.deals.quotes.index');
     Route::get('crm/quotes/{quote}/pdf', [CRMQuoteController::class, 'pdf'])->name('crm.quotes.pdf');
 
@@ -235,6 +238,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'admin.time
         Route::delete('crm/activities/{activity}', [CRMActivityController::class, 'destroy'])->name('crm.activities.destroy');
         Route::post('crm/sequences', [CRMSequenceController::class, 'store'])->name('crm.sequences.store');
         Route::post('crm/sequences/enroll', [CRMSequenceController::class, 'enroll'])->name('crm.sequences.enroll');
+        Route::post('crm/email-sequences', [CRMEmailSequenceController::class, 'store'])->name('crm.email-sequences.store');
+        Route::post('crm/email-sequences/{emailSequence}/activate', [CRMEmailSequenceController::class, 'activate'])->name('crm.email-sequences.activate');
+        Route::post('crm/email-sequences/{emailSequence}/pause', [CRMEmailSequenceController::class, 'pause'])->name('crm.email-sequences.pause');
+        Route::post('crm/email-sequences/{emailSequence}/resume', [CRMEmailSequenceController::class, 'resume'])->name('crm.email-sequences.resume');
+        Route::post('crm/email-sequences/{emailSequence}/enrollments/{enrollment}/remove', [CRMEmailSequenceController::class, 'removeEnrollment'])->name('crm.email-sequences.enrollments.remove');
         Route::post('crm/whatsapp/send', [CRMWhatsAppChatController::class, 'send'])->name('crm.whatsapp.send');
         Route::post('crm/whatsapp/lead', [CRMWhatsAppChatController::class, 'createLead'])->name('crm.whatsapp.lead');
     });

@@ -1875,6 +1875,31 @@
         URL.revokeObjectURL(url);
     });
 
+    const emailSeqForm = document.getElementById('crmEmailSequenceForm');
+    const emailSeqMode = document.getElementById('crmEmailSeqMode');
+    const emailSeqStage = document.getElementById('crmEmailSeqStageWrap');
+    const emailSeqContacts = document.getElementById('crmEmailSeqContacts');
+    const syncEmailSeqMode = () => {
+        const mode = emailSeqMode?.value || 'test';
+        emailSeqStage?.classList.toggle('d-none', mode !== 'stage');
+        emailSeqContacts?.classList.toggle('d-none', mode !== 'manual');
+    };
+    emailSeqMode?.addEventListener('change', syncEmailSeqMode);
+    syncEmailSeqMode();
+
+    emailSeqForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const body = new FormData(form);
+        body.append('_token', csrf);
+        body.set('activate', e.submitter?.value === '1' ? '1' : '0');
+        const res = await fetch(root.dataset.emailSequenceStore, { method: 'POST', headers, body, credentials: 'same-origin' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return alert(data.message || Object.values(data.errors || {})[0]?.[0] || 'No se pudo crear la secuencia.');
+        flash(data.message || 'Secuencia creada.');
+        window.location.href = data.url || window.location.href;
+    });
+
     document.getElementById('crmSequenceForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const form = e.currentTarget;

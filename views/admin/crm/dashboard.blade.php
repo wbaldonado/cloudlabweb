@@ -3,7 +3,7 @@
 @section('title', 'CRM - Dashboard')
 
 @push('styles')
-<link rel="stylesheet" href="{{ \App\Support\Branding::assetUrl('css/crm-dashboard.css') }}?v=fase0-crm-1">
+<link rel="stylesheet" href="{{ \App\Support\Branding::assetUrl('css/crm-dashboard.css') }}?v=email-seq-3">
 @endpush
 
 @section('content')
@@ -46,6 +46,9 @@
     $outboundEmails = $outboundEmails ?? collect();
     $mailFilter = $mailFilter ?? '';
     $sequences = $sequences ?? collect();
+    $emailSequences = $emailSequences ?? collect();
+    $emailSequenceStats = $emailSequenceStats ?? [];
+    $emailSequenceTotals = $emailSequenceTotals ?? ['sent' => 0, 'opened' => 0, 'clicked' => 0, 'cta_clicked' => 0, 'open_rate' => 0, 'click_rate' => 0, 'cta_rate' => 0];
     $emailTemplates = $emailTemplates ?? collect();
     $topContent = $topContent ?? collect();
     $whatsappTemplates = $whatsappTemplates ?? [];
@@ -77,6 +80,7 @@
      data-bulk-export="{{ route('admin.crm.contacts.export') }}"
      data-sequence-store="{{ route('admin.crm.sequences.store') }}"
      data-sequence-enroll="{{ route('admin.crm.sequences.enroll') }}"
+     data-email-sequence-store="{{ route('admin.crm.email-sequences.store') }}"
      data-whatsapp-thread="{{ route('admin.crm.whatsapp.thread') }}"
      data-whatsapp-send="{{ route('admin.crm.whatsapp.send') }}"
      data-whatsapp-lead="{{ route('admin.crm.whatsapp.lead') }}"
@@ -99,6 +103,9 @@
     </div>
 
     <div id="crmFlash" class="alert alert-success d-none" role="alert"></div>
+    @if(session('success'))
+    <div class="alert alert-success">{{ session('success') }}</div>
+    @endif
 
     <div class="crm-stats">
         <div class="crm-stat-card">
@@ -208,7 +215,7 @@
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link {{ $activeTab === 'secuencias' ? 'active' : '' }}" id="crmTabBtnSecuencias" data-bs-toggle="tab" data-bs-target="#crmTabSecuencias" data-crm-tab="secuencias" type="button" role="tab">
-                <i class="bi bi-diagram-3"></i> Secuencias <span class="crm-tab-count">{{ $sequences->count() }}</span>
+                <i class="bi bi-diagram-3"></i> Secuencias <span class="crm-tab-count">{{ $sequences->count() + $emailSequences->count() }}</span>
             </button>
         </li>
         @if($recentReplies->isNotEmpty())
@@ -818,6 +825,58 @@
 
         {{-- Secuencias --}}
         <div class="tab-pane fade {{ $activeTab === 'secuencias' ? 'show active' : '' }}" id="crmTabSecuencias" role="tabpanel">
+            <div class="crm-panel mb-3">
+                <div class="crm-toolbar">
+                    <div>
+                        <h2 class="crm-panel-title">Seguimiento de secuencias</h2>
+                        <p class="crm-panel-sub">Las secuencias se crean en Campañas email. Aquí ves envíos, aperturas y clics en el botón.</p>
+                    </div>
+                    @if($crmRole === 'admin')
+                    <a href="{{ route('admin.crm.campaigns.sequences.create') }}" class="btn btn-dark">Nueva secuencia</a>
+                    @endif
+                </div>
+                <div class="crm-email-seq-kpis crm-email-seq-kpis--wide mt-3">
+                    <span>Enviados <strong>{{ $emailSequenceTotals['sent'] ?? 0 }}</strong></span>
+                    <span>Abiertos <strong>{{ $emailSequenceTotals['opened'] ?? 0 }}</strong> ({{ $emailSequenceTotals['open_rate'] ?? 0 }}%)</span>
+                    <span>Clics <strong>{{ $emailSequenceTotals['clicked'] ?? 0 }}</strong> ({{ $emailSequenceTotals['click_rate'] ?? 0 }}%)</span>
+                    <span>Clics en botón <strong>{{ $emailSequenceTotals['cta_clicked'] ?? 0 }}</strong> ({{ $emailSequenceTotals['cta_rate'] ?? 0 }}%)</span>
+                </div>
+                <div class="table-responsive crm-table-wrap mt-3">
+                    <table class="table crm-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Secuencia</th>
+                                <th>Estado</th>
+                                <th>Inscritos</th>
+                                <th>Enviados</th>
+                                <th>Abiertos</th>
+                                <th>Clics</th>
+                                <th>Botón</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($emailSequences as $emailSequence)
+                            @php $seqStats = $emailSequenceStats[$emailSequence->id]['totals'] ?? []; @endphp
+                            <tr>
+                                <td class="crm-cell-title">{{ $emailSequence->name }}</td>
+                                <td>{{ $emailSequence->status }}</td>
+                                <td>{{ $emailSequence->enrollments_count }}</td>
+                                <td>{{ $seqStats['sent'] ?? 0 }}</td>
+                                <td>{{ $seqStats['opened'] ?? 0 }} <span class="small text-muted">({{ $seqStats['open_rate'] ?? 0 }}%)</span></td>
+                                <td>{{ $seqStats['clicked'] ?? 0 }} <span class="small text-muted">({{ $seqStats['click_rate'] ?? 0 }}%)</span></td>
+                                <td>{{ $seqStats['cta_clicked'] ?? 0 }} <span class="small text-muted">({{ $seqStats['cta_rate'] ?? 0 }}%)</span></td>
+                                <td><a href="{{ route('admin.crm.email-sequences.show', $emailSequence) }}">Ver detalle</a></td>
+                            </tr>
+                            @empty
+                            <tr>
+                                <td colspan="8" class="crm-empty">Todavía no hay secuencias. Créalas en Campañas email.</td>
+                            </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
             <div class="crm-panel">
                 <div class="crm-toolbar">
                     <div>
@@ -958,8 +1017,8 @@
 @endsection
 
 @push('scripts')
-<script src="{{ \App\Support\Branding::assetUrl('js/crm-dashboard.js') }}?v=fase0-crm-1" nonce="{{ $cspNonce ?? '' }}"></script>
-<script src="{{ \App\Support\Branding::alternateAssetUrl('js/crm-dashboard.js') }}?v=fase0-crm-1" nonce="{{ $cspNonce ?? '' }}"></script>
+<script src="{{ \App\Support\Branding::assetUrl('js/crm-dashboard.js') }}?v=email-seq-1" nonce="{{ $cspNonce ?? '' }}"></script>
+<script src="{{ \App\Support\Branding::alternateAssetUrl('js/crm-dashboard.js') }}?v=email-seq-1" nonce="{{ $cspNonce ?? '' }}"></script>
 <script nonce="{{ $cspNonce ?? '' }}">
 (function () {
     var root = document.getElementById('crmDashboard');
