@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin\CRM;
 
 use App\Http\Controllers\Controller;
 use App\Models\CRM\Company;
+use App\Models\CRM\CrmTimelineEvent;
 use App\Support\CrmPresenter;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Http\Request;
 
 class CompanyController extends Controller
@@ -45,6 +47,34 @@ class CompanyController extends Controller
         $company->update($this->validatedCompany($request));
 
         return $this->jsonOrRedirect($request, 'Empresa actualizada correctamente.', $company);
+    }
+
+    public function timeline(Company $company)
+    {
+        if (! Schema::hasTable('crm_timeline_events')) {
+            return response()->json(['success' => true, 'items' => []]);
+        }
+
+        $items = CrmTimelineEvent::query()
+            ->where('subject_type', $company->getMorphClass())
+            ->where('subject_id', $company->id)
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get()
+            ->map(fn (CrmTimelineEvent $event) => [
+                'id' => $event->id,
+                'event_type' => $event->event_type,
+                'title' => $event->title,
+                'metadata' => $event->metadata,
+                'occurred_at' => $event->occurred_at?->format('d/m/Y H:i'),
+            ]);
+
+        return response()->json([
+            'success' => true,
+            'company' => ['id' => $company->id, 'name' => $company->name],
+            'items' => $items,
+        ]);
     }
 
     public function destroy(Request $request, Company $company)

@@ -13,6 +13,7 @@ class EmailTemplate extends Model
     protected $fillable = [
         'name',
         'slug',
+        'subject',
         'html_body',
         'created_by',
     ];

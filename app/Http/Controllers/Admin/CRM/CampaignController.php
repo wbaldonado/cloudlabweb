@@ -25,6 +25,7 @@ class CampaignController extends Controller
 {
     public function index()
     {
+        $this->authorize('viewAny', Campaign::class);
         if (! $this->campaignsTableReady()) {
             return $this->campaignsSetupView();
         }
@@ -61,7 +62,7 @@ class CampaignController extends Controller
         return view('admin.crm.campaigns.create', [
             'stages' => $stages,
             'contactCount' => $contactCount,
-            'defaultCtaUrl' => rtrim((string) config('app.url'), '/') . '/contact',
+            'defaultCtaUrl' => CampaignMailer::defaultCtaUrl(),
             'savedTemplates' => $this->listSavedTemplates(),
             'starterTemplates' => CampaignStarterTemplates::all(),
         ]);
@@ -626,6 +627,11 @@ class CampaignController extends Controller
 
     public function store(Request $request)
     {
+        $this->authorize('create', Campaign::class);
+        if (! \App\Support\CrmAccess::isAdmin()) {
+            abort(403, 'Solo un administrador puede crear campañas masivas.');
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'subject' => 'required|string|max:255',
@@ -644,8 +650,8 @@ class CampaignController extends Controller
             'subject' => $validated['subject'],
             'html_body' => $validated['html_body'],
             'text_body' => $validated['text_body'] ?? null,
-            'cta_label' => $validated['cta_label'] ?? 'Contáctanos',
-            'cta_url' => $validated['cta_url'] ?? url('/contact'),
+            'cta_label' => $validated['cta_label'] ?? 'Consulta gratuita',
+            'cta_url' => $validated['cta_url'] ?? CampaignMailer::defaultCtaUrl(),
             'status' => 'draft',
             'from_name' => config('mail.from.name'),
             'from_email' => config('mail.from.address'),
@@ -655,6 +661,13 @@ class CampaignController extends Controller
         $query = Contact::query()
             ->whereNotNull('email')
             ->where('email', '!=', '');
+
+        if (\Illuminate\Support\Facades\Schema::hasColumn('crm_contacts', 'is_test')) {
+            $query->where('is_test', false);
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('crm_contacts', 'email_status')) {
+            $query->where('email_status', 'valid');
+        }
 
         if ($validated['audience'] === 'stage' && ! empty($validated['lifecycle_stage'])) {
             $query->where('lifecycle_stage', $validated['lifecycle_stage']);
@@ -669,19 +682,25 @@ class CampaignController extends Controller
 
         foreach ($contacts as $contact) {
             $email = strtolower(trim((string) $contact->email));
-            if ($email === '' || in_array($email, $unsub, true)) {
+            if ($email === '' || in_array($email, $unsub, true) || \App\Support\EmailDeliverability::isSuppressed($email)) {
                 continue;
             }
 
-            CampaignRecipient::create([
-                'campaign_id' => $campaign->id,
-                'contact_id' => $contact->id,
-                'email' => $contact->email,
-                'name' => trim($contact->first_name . ' ' . $contact->last_name),
-                'token' => Str::random(40),
-                'status' => 'pending',
-            ]);
-            $added++;
+            $recipient = CampaignRecipient::query()->firstOrCreate(
+                [
+                    'campaign_id' => $campaign->id,
+                    'contact_id' => $contact->id,
+                ],
+                [
+                    'email' => $contact->email,
+                    'name' => trim($contact->first_name . ' ' . $contact->last_name),
+                    'token' => Str::random(40),
+                    'status' => 'pending',
+                ]
+            );
+            if ($recipient->wasRecentlyCreated) {
+                $added++;
+            }
         }
 
         $campaign->update(['recipients_count' => $added]);
@@ -773,6 +792,11 @@ class CampaignController extends Controller
 
     public function send(Request $request, Campaign $campaign)
     {
+        $this->authorize('send', $campaign);
+        if (! \App\Support\CrmAccess::isAdmin()) {
+            abort(403, 'Solo un administrador puede enviar campañas masivas.');
+        }
+
         $limit = min(100, max(1, (int) $request->input('batch', 50)));
 
         if (config('queue.default') !== 'sync') {
@@ -788,6 +812,7 @@ class CampaignController extends Controller
 
     public function destroy(Campaign $campaign)
     {
+        $this->authorize('delete', $campaign);
         if ($campaign->status === 'sending') {
             return back()->with('error', 'No se puede eliminar una campaña en envío.');
         }

@@ -98,6 +98,12 @@ class CrmImapInbox
             'sent_at' => isset($meta->date) ? date('Y-m-d H:i:s', strtotime($meta->date)) : now(),
         ]);
 
+        app(\App\Services\LeadScoringService::class)->apply($contact, 'reply', [
+            'channel' => 'email',
+            'subject' => $subject,
+        ]);
+        \App\Services\SequenceProcessor::exitForContact($contact->id, 'reply');
+
         Activity::create([
             'title' => 'Respuesta: ' . Str::limit($subject, 100, ''),
             'type' => 'email',

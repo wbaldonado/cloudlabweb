@@ -13,8 +13,10 @@ class Company extends Model
 
     protected $fillable = [
         'name',
+        'is_customer',
         'industry',
         'website',
+        'domain_normalized',
         'description',
         'phone',
         'address',
@@ -22,6 +24,10 @@ class Company extends Model
         'state',
         'country',
         'zip_code',
+    ];
+
+    protected $casts = [
+        'is_customer' => 'boolean',
     ];
 
     public function contacts()

@@ -13,5 +13,8 @@ class VerifyCsrfToken extends Middleware
      */
     protected $except = [
         'webhooks/whatsapp',
+        'webhooks/email/*',
+        'unsubscribe/*',
+        't/u/*',
     ];
 }

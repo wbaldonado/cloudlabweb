@@ -57,17 +57,128 @@
     const emailImageInput = document.getElementById('crmEmailImage');
     const emailMediaStatus = document.getElementById('crmEmailMediaStatus');
     let emailSendUrl = '';
+    let emailHtmlMode = false;
+    let emailContact = { name: '', first_name: '', company: '', email: '' };
+    let emailAutoGreeting = '';
+
+    function setEmailContact(contact) {
+        emailContact = {
+            name: contact?.name || '',
+            first_name: contact?.first_name || '',
+            company: contact?.company || '',
+            email: contact?.email || '',
+        };
+    }
+
+    function personalizeEmailText(text, escapeValues) {
+        const values = {
+            name: emailContact.name || '',
+            first_name: emailContact.first_name || '',
+            company: emailContact.company || '',
+            email: emailContact.email || '',
+        };
+        let out = String(text || '');
+        Object.keys(values).forEach((key) => {
+            const value = escapeValues ? escapeHtml(values[key]) : values[key];
+            out = out.split(`{{${key}}}`).join(value).split(`{{ ${key} }}`).join(value);
+        });
+        return out;
+    }
+
+    function restoreEmailPlaceholders(text) {
+        let out = String(text || '');
+        const pairs = [
+            [emailContact.name, '{{name}}'],
+            [emailContact.company, '{{company}}'],
+            [emailContact.email, '{{email}}'],
+            [emailContact.first_name, '{{first_name}}'],
+        ];
+        pairs.forEach(([value, token]) => {
+            if (!value) return;
+            out = out.split(value).join(token);
+            const escaped = escapeHtml(value);
+            if (escaped !== value) out = out.split(escaped).join(token);
+        });
+        return out;
+    }
+
+    function defaultEmailGreeting() {
+        const first = emailContact.first_name || emailContact.name || '';
+        let html = first ? `<p>Hola ${escapeHtml(first)},</p>` : '';
+        if (emailContact.company) html += `<p>${escapeHtml(emailContact.company)}</p>`;
+        return html;
+    }
+
+    function applyDefaultEmailGreeting() {
+        emailAutoGreeting = defaultEmailGreeting();
+        if (!emailAutoGreeting) return;
+        applyEmailHtml(emailAutoGreeting, false);
+    }
+
+    function insertContactField(key) {
+        const value = emailContact[key] || '';
+        if (!value) {
+            setEmailTemplateStatus('Ese dato no está en la ficha del contacto.', true);
+            return;
+        }
+        if (emailHtmlMode) {
+            const source = emailHtmlSource();
+            if (!source) return;
+            const start = source.selectionStart ?? source.value.length;
+            const end = source.selectionEnd ?? source.value.length;
+            source.value = source.value.slice(0, start) + value + source.value.slice(end);
+            const preview = document.getElementById('crmEmailHtmlPreview');
+            if (preview) preview.innerHTML = source.value;
+            syncEmailBody();
+            return;
+        }
+        emailEditor?.focus();
+        document.execCommand('insertText', false, value);
+        syncEmailBody();
+    }
+
+    function emailHtmlSource() {
+        return document.getElementById('crmEmailHtmlSource');
+    }
+
+    function currentEmailHtml() {
+        if (emailHtmlMode) {
+            return (emailHtmlSource()?.value || '').trim();
+        }
+        return (emailEditor?.innerHTML || '').trim();
+    }
+
+    function looksLikeHtmlTemplate(html) {
+        return /<(table|style|html|body)\b/i.test(html || '');
+    }
+
+    function setEmailHtmlMode(enabled) {
+        emailHtmlMode = !!enabled;
+        const visual = document.getElementById('crmEmailVisualWrap');
+        const preview = document.getElementById('crmEmailHtmlPreview');
+        const visualBtn = document.getElementById('crmEmailModeVisual');
+        const htmlBtn = document.getElementById('crmEmailModeHtml');
+        visual?.classList.toggle('d-none', emailHtmlMode);
+        preview?.classList.toggle('d-none', !emailHtmlMode);
+        visualBtn?.classList.toggle('active', !emailHtmlMode);
+        htmlBtn?.classList.toggle('active', emailHtmlMode);
+        if (emailHtmlMode && preview) {
+            preview.innerHTML = currentEmailHtml();
+        }
+        syncEmailBody();
+    }
 
     function syncEmailBody() {
-        if (emailBodyField && emailEditor) {
-            emailBodyField.value = emailEditor.innerHTML.trim();
-        }
+        if (!emailBodyField) return;
+        emailBodyField.value = currentEmailHtml();
     }
 
     function emailEditorIsEmpty() {
-        if (!emailEditor) return true;
-        const text = (emailEditor.textContent || '').replace(/\u00a0/g, ' ').trim();
-        return text === '' && !emailEditor.querySelector('img');
+        const html = currentEmailHtml();
+        const tmp = document.createElement('div');
+        tmp.innerHTML = html;
+        const text = (tmp.textContent || '').replace(/\u00a0/g, ' ').trim();
+        return text === '' && !tmp.querySelector('img') && !/<table\b/i.test(html);
     }
 
     function setEmailMediaStatus(message, isError) {
@@ -178,9 +289,9 @@
         uploadEmailImage(file);
     });
 
-    const contactFields = ['first_name', 'last_name', 'email', 'phone', 'job_title', 'lifecycle_stage', 'company_id', 'owner_id', 'notes'];
+    const contactFields = ['first_name', 'last_name', 'email', 'phone', 'job_title', 'lifecycle_stage', 'company_id', 'owner_id', 'lead_source', 'source_detail', 'notes'];
     const companyFields = ['name', 'industry', 'website', 'phone', 'address', 'city', 'state', 'country', 'zip_code', 'description'];
-    const dealFields = ['title', 'amount', 'probability', 'stage', 'expected_close_date', 'company_id', 'contact_id', 'description'];
+    const dealFields = ['title', 'amount', 'currency', 'probability', 'stage', 'lost_reason', 'owner_id', 'expected_close_date', 'exchange_rate_snapshot', 'external_invoice_ref', 'company_id', 'contact_id', 'description'];
     const activityFields = ['title', 'type', 'status', 'due_date', 'company_id', 'contact_id', 'notes'];
 
     const fieldMap = { contact: contactFields, company: companyFields, deal: dealFields, activity: activityFields };
@@ -244,6 +355,10 @@
             const value = data[name] ?? '';
             el.value = value === null ? '' : value;
         });
+        if (type === 'contact') {
+            const test = form.querySelector('[name="is_test"]');
+            if (test) test.checked = Boolean(data.is_test);
+        }
     }
 
     function openCreate(type) {
@@ -320,7 +435,7 @@
             ? `<a href="tel:${escapeHtml(String(c.phone).replace(/\s+/g, ''))}" class="crm-link">${escapeHtml(c.phone)}</a>`
             : '<span class="text-muted">—</span>';
         const emailBtn = c.send_email_url
-            ? iconBtn('', 'Enviar correo', `data-crm-email data-crm-email-url="${escapeHtml(c.send_email_url)}" data-crm-email-to="${escapeHtml(c.email)}" data-crm-email-name="${escapeHtml(c.full_name)}"`, 'bi-envelope')
+            ? iconBtn('', 'Enviar correo', `data-crm-email data-crm-email-url="${escapeHtml(c.send_email_url)}" data-crm-email-context="${escapeHtml(c.send_email_context_url || '')}" data-crm-email-to="${escapeHtml(c.email)}" data-crm-email-name="${escapeHtml(c.full_name)}" data-crm-email-company="${escapeHtml(c.company || '')}"`, 'bi-envelope')
             : '';
         const job = c.job_title ? `<div class="crm-cell-sub">${escapeHtml(c.job_title)}</div>` : '';
         // Campaign counters are computed server-side on page load; a contact that was just
@@ -551,7 +666,18 @@
                 headers,
                 body: new FormData(form),
             });
-            const data = await response.json();
+            const raw = await response.text();
+            let data = {};
+            try {
+                data = raw ? JSON.parse(raw) : {};
+            } catch (parseErr) {
+                showErrors(type, {
+                    message: response.status === 419
+                        ? 'Sesión expirada. Recarga la página e intenta de nuevo.'
+                        : `No se pudo guardar (HTTP ${response.status}). Recarga la página e intenta de nuevo.`,
+                });
+                return;
+            }
 
             if (!response.ok) {
                 showErrors(type, data);
@@ -755,17 +881,220 @@
         }
     }
 
-    function openEmailModal(url, to, name) {
+    function setEmailTemplateStatus(message, isError) {
+        const el = document.getElementById('crmEmailTemplateStatus');
+        if (!el) return;
+        el.textContent = message || '';
+        el.className = 'small mt-1 ' + (isError ? 'text-danger' : 'text-muted');
+    }
+
+    async function loadEmailTemplates(selectedId) {
+        const select = document.getElementById('crmEmailTemplateSelect');
+        const listUrl = root.dataset.emailTemplates;
+        if (!select || !listUrl) return;
+        try {
+            const response = await fetch(listUrl, { headers, credentials: 'same-origin' });
+            const data = await response.json().catch(() => ({}));
+            const templates = Array.isArray(data.templates) ? data.templates : [];
+            select.innerHTML = '<option value="">Sin plantilla</option>';
+            templates.forEach((template) => {
+                const option = document.createElement('option');
+                option.value = String(template.id);
+                option.textContent = template.name;
+                select.appendChild(option);
+            });
+            if (selectedId) select.value = String(selectedId);
+        } catch (err) {
+            setEmailTemplateStatus('No se pudieron cargar las plantillas.', true);
+        }
+    }
+
+    async function openEmailModal(url, contextUrl, to, name, company) {
         if (!emailForm || !emailModal) return;
         emailSendUrl = url;
         emailForm.reset();
         if (emailEditor) emailEditor.innerHTML = '';
         if (emailBodyField) emailBodyField.value = '';
+        if (emailHtmlSource()) emailHtmlSource().value = '';
+        const htmlFile = document.getElementById('crmEmailHtmlFile');
+        if (htmlFile) htmlFile.value = '';
+        setEmailHtmlMode(false);
         setEmailMediaStatus('');
+        setEmailTemplateStatus('');
         clearErrors('email');
-        document.getElementById('crmEmailTo').value = `${name} <${to}>`;
-        document.getElementById('emailModalTitle').textContent = `Email a ${name}`;
+        document.getElementById('crmEmailContactName').value = name || '';
+        document.getElementById('crmEmailCompany').value = company || '';
+        document.getElementById('crmEmailTo').value = to || '';
+        document.getElementById('emailModalTitle').textContent = name ? `Email a ${name}` : 'Enviar correo';
+        setEmailContact({
+            name: name || '',
+            first_name: (name || '').split(' ')[0] || '',
+            company: company || '',
+            email: to || '',
+        });
+        applyDefaultEmailGreeting();
         bootstrap.Modal.getOrCreateInstance(emailModal).show();
+        loadEmailTemplates();
+
+        if (!contextUrl) return;
+        try {
+            const response = await fetch(contextUrl, { headers, credentials: 'same-origin' });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || !data.contact) return;
+            const contact = data.contact;
+            document.getElementById('crmEmailContactName').value = contact.name || '';
+            document.getElementById('crmEmailCompany').value = contact.company || '';
+            document.getElementById('crmEmailTo').value = contact.email || '';
+            document.getElementById('emailModalTitle').textContent = contact.name ? `Email a ${contact.name}` : 'Enviar correo';
+            setEmailContact(contact);
+            if (emailEditorIsEmpty() || currentEmailHtml() === emailAutoGreeting) {
+                applyDefaultEmailGreeting();
+            }
+        } catch (err) {
+            setEmailTemplateStatus('No se pudieron leer el contacto y la empresa desde la base de datos.', true);
+        }
+    }
+
+    async function applyEmailTemplate() {
+        const select = document.getElementById('crmEmailTemplateSelect');
+        const listUrl = root.dataset.emailTemplates;
+        const id = select?.value || '';
+        if (!id || !listUrl) {
+            setEmailTemplateStatus('Selecciona una plantilla para usarla.', true);
+            return;
+        }
+        try {
+            const response = await fetch(`${listUrl}/${id}`, { headers, credentials: 'same-origin' });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || !data.template) {
+                setEmailTemplateStatus(data.message || 'No se pudo cargar la plantilla.', true);
+                return;
+            }
+            const subject = document.getElementById('crmEmailSubject');
+            if (subject) subject.value = personalizeEmailText(data.template.subject || '', false);
+            applyEmailHtml(personalizeEmailText(data.template.body || '', true), false);
+            const nameField = document.getElementById('crmEmailTemplateName');
+            if (nameField) nameField.value = data.template.name || '';
+            setEmailTemplateStatus(`Plantilla "${data.template.name}" cargada.`);
+        } catch (err) {
+            setEmailTemplateStatus('No se pudo cargar la plantilla.', true);
+        }
+    }
+
+    function applyEmailHtml(html, announce) {
+        const source = emailHtmlSource();
+        if (source) source.value = html || '';
+        if (emailEditor) emailEditor.innerHTML = html || '';
+        setEmailHtmlMode(looksLikeHtmlTemplate(html));
+        if (announce) {
+            setEmailTemplateStatus('Plantilla HTML cargada. Puedes guardarla para reutilizarla.');
+        }
+    }
+
+    async function previewEmailHtml(raw) {
+        const previewUrl = root.dataset.emailTemplatePreview;
+        if (!previewUrl) {
+            applyEmailHtml(raw, true);
+            return;
+        }
+        const response = await fetch(previewUrl, {
+            method: 'POST',
+            headers: { ...headers, 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ body: raw }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || 'No se pudo leer la plantilla HTML.');
+        }
+        applyEmailHtml(personalizeEmailText(data.body || '', true), true);
+    }
+
+    async function applyHtmlTemplate() {
+        const file = document.getElementById('crmEmailHtmlFile')?.files?.[0];
+        let raw = (emailHtmlSource()?.value || '').trim();
+        try {
+            if (file) {
+                raw = (await file.text()).trim();
+                if (emailHtmlSource()) emailHtmlSource().value = raw;
+                const nameField = document.getElementById('crmEmailTemplateName');
+                if (nameField && !nameField.value.trim()) {
+                    nameField.value = file.name.replace(/\.(html|htm)$/i, '');
+                }
+            }
+            if (!raw) {
+                setEmailTemplateStatus('Sube un archivo .html o pega el código HTML.', true);
+                return;
+            }
+            await previewEmailHtml(raw);
+        } catch (err) {
+            setEmailTemplateStatus(err.message || 'No se pudo cargar la plantilla HTML.', true);
+        }
+    }
+
+    async function saveEmailTemplate() {
+        const listUrl = root.dataset.emailTemplates;
+        const name = (document.getElementById('crmEmailTemplateName')?.value || '').trim();
+        const subject = document.getElementById('crmEmailSubject')?.value || '';
+        syncEmailBody();
+        if (!listUrl) return;
+        if (!name) {
+            setEmailTemplateStatus('Escribe un nombre para la plantilla.', true);
+            return;
+        }
+        if (emailEditorIsEmpty()) {
+            setEmailTemplateStatus('La plantilla necesita un mensaje o una imagen.', true);
+            return;
+        }
+        try {
+            const response = await fetch(listUrl, {
+                method: 'POST',
+                headers: { ...headers, 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({
+                    name,
+                    subject: restoreEmailPlaceholders(subject),
+                    body: restoreEmailPlaceholders(emailBodyField?.value || ''),
+                }),
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || !data.success) {
+                const firstError = data.errors ? Object.values(data.errors).flat()[0] : '';
+                setEmailTemplateStatus(firstError || data.message || 'No se pudo guardar la plantilla.', true);
+                return;
+            }
+            await loadEmailTemplates(data.template?.id);
+            setEmailTemplateStatus(data.message || 'Plantilla guardada.');
+        } catch (err) {
+            setEmailTemplateStatus('No se pudo guardar la plantilla.', true);
+        }
+    }
+
+    async function deleteEmailTemplate() {
+        const select = document.getElementById('crmEmailTemplateSelect');
+        const listUrl = root.dataset.emailTemplates;
+        const id = select?.value || '';
+        if (!id || !listUrl) {
+            setEmailTemplateStatus('Selecciona una plantilla para eliminarla.', true);
+            return;
+        }
+        if (!window.confirm('¿Eliminar esta plantilla?')) return;
+        try {
+            const response = await fetch(`${listUrl}/${id}`, {
+                method: 'DELETE',
+                headers,
+                credentials: 'same-origin',
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || !data.success) {
+                setEmailTemplateStatus(data.message || 'No se pudo eliminar la plantilla.', true);
+                return;
+            }
+            await loadEmailTemplates();
+            setEmailTemplateStatus(data.message || 'Plantilla eliminada.');
+        } catch (err) {
+            setEmailTemplateStatus('No se pudo eliminar la plantilla.', true);
+        }
     }
 
     async function submitEmailForm(e) {
@@ -808,6 +1137,7 @@
             }
             bootstrap.Modal.getInstance(emailModal)?.hide();
             flash(data.message || 'Correo enviado.');
+            window.location.reload();
         } catch (err) {
             showErrors('email', {
                 message: 'No se pudo contactar al servidor (red/CSP). Recarga la página. Si persiste, revisa APP_URL y que uses https.',
@@ -900,6 +1230,99 @@
         }
     }
 
+    const whatsappModalEl = document.getElementById('whatsappHistoryModal');
+    const whatsappModal = whatsappModalEl && window.bootstrap ? new bootstrap.Modal(whatsappModalEl) : null;
+
+    async function openWhatsAppHistory(url, name) {
+        if (!whatsappModal || !url) return;
+        const title = document.getElementById('whatsappHistoryTitle');
+        const subtitle = document.getElementById('whatsappHistorySubtitle');
+        const status = document.getElementById('whatsappHistoryStatus');
+        const list = document.getElementById('whatsappHistoryList');
+        if (title) title.textContent = `WhatsApp de ${name || 'contacto'}`;
+        if (subtitle) subtitle.textContent = '';
+        if (list) {
+            list.innerHTML = '';
+            list.classList.add('d-none');
+        }
+        if (status) {
+            status.textContent = 'Cargando…';
+            status.classList.remove('d-none', 'text-danger');
+        }
+        whatsappModal.show();
+
+        try {
+            const res = await fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'No se pudo cargar WhatsApp.');
+            }
+            if (subtitle) subtitle.textContent = data.contact?.phone || '';
+            const items = Array.isArray(data.items) ? data.items : [];
+            if (status) status.classList.add('d-none');
+            if (list) {
+                list.classList.remove('d-none');
+                list.innerHTML = items.length
+                    ? items.map((item) => `
+                        <div class="crm-whatsapp-bubble ${item.direction === 'inbound' ? 'crm-whatsapp-bubble--in' : 'crm-whatsapp-bubble--out'}">
+                            <div>${escapeHtml(item.body || '')}</div>
+                            <div class="crm-whatsapp-bubble-meta">${item.direction === 'inbound' ? 'Recibido' : 'Enviado'} · ${escapeHtml(item.received_at || '')}</div>
+                        </div>`).join('')
+                    : '<div class="text-muted">Este contacto todavía no ha escrito por WhatsApp.</div>';
+            }
+        } catch (err) {
+            if (status) {
+                status.textContent = err.message || 'No se pudo cargar WhatsApp.';
+                status.classList.add('text-danger');
+            }
+        }
+    }
+
+    const timelineModalEl = document.getElementById('timelineHistoryModal');
+    const timelineModal = timelineModalEl && window.bootstrap ? new bootstrap.Modal(timelineModalEl) : null;
+
+    async function openTimelineHistory(url, name) {
+        if (!timelineModal || !url) return;
+        const title = document.getElementById('timelineHistoryTitle');
+        const status = document.getElementById('timelineHistoryStatus');
+        const list = document.getElementById('timelineHistoryList');
+        if (title) title.textContent = `Historial de ${name || 'registro'}`;
+        if (list) {
+            list.innerHTML = '';
+            list.classList.add('d-none');
+        }
+        if (status) {
+            status.textContent = 'Cargando…';
+            status.classList.remove('d-none', 'text-danger');
+        }
+        timelineModal.show();
+
+        try {
+            const res = await fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'No se pudo cargar el historial.');
+            }
+            const items = Array.isArray(data.items) ? data.items : [];
+            if (status) status.classList.add('d-none');
+            if (list) {
+                list.classList.remove('d-none');
+                list.innerHTML = items.length
+                    ? items.map((item) => `
+                        <li class="crm-timeline-item">
+                            <div class="crm-timeline-title">${escapeHtml(item.title || item.event_type || '')}</div>
+                            <div class="crm-timeline-meta">${escapeHtml(item.occurred_at || '')} · ${escapeHtml(item.event_type || '')}</div>
+                        </li>`).join('')
+                    : '<li class="text-muted">Todavía no hay eventos en el historial.</li>';
+            }
+        } catch (err) {
+            if (status) {
+                status.textContent = err.message || 'No se pudo cargar el historial.';
+                status.classList.add('text-danger');
+            }
+        }
+    }
+
     root.addEventListener('click', (e) => {
         const historyBtn = e.target.closest('[data-crm-campaigns]');
         if (historyBtn) {
@@ -907,9 +1330,33 @@
             return;
         }
 
+        const whatsappBtn = e.target.closest('[data-crm-whatsapp]');
+        if (whatsappBtn) {
+            openWhatsAppHistory(whatsappBtn.dataset.crmWhatsappUrl, whatsappBtn.dataset.crmWhatsappName);
+            return;
+        }
+
+        const shareBtn = e.target.closest('[data-crm-share]');
+        if (shareBtn) {
+            openContentShare(shareBtn.dataset.crmShareUrl, shareBtn.dataset.crmShareName);
+            return;
+        }
+
+        const timelineBtn = e.target.closest('[data-crm-timeline]');
+        if (timelineBtn) {
+            openTimelineHistory(timelineBtn.dataset.crmTimelineUrl, timelineBtn.dataset.crmTimelineName);
+            return;
+        }
+
         const emailBtn = e.target.closest('[data-crm-email]');
         if (emailBtn) {
-            openEmailModal(emailBtn.dataset.crmEmailUrl, emailBtn.dataset.crmEmailTo, emailBtn.dataset.crmEmailName);
+            openEmailModal(
+                emailBtn.dataset.crmEmailUrl,
+                emailBtn.dataset.crmEmailContext,
+                emailBtn.dataset.crmEmailTo,
+                emailBtn.dataset.crmEmailName,
+                emailBtn.dataset.crmEmailCompany
+            );
             return;
         }
 
@@ -939,14 +1386,57 @@
     if (emailForm) {
         emailForm.addEventListener('submit', submitEmailForm);
     }
+    document.getElementById('crmEmailTemplateLoad')?.addEventListener('click', applyEmailTemplate);
+    document.getElementById('crmEmailTemplateSave')?.addEventListener('click', saveEmailTemplate);
+    document.getElementById('crmEmailTemplateDelete')?.addEventListener('click', deleteEmailTemplate);
+    document.getElementById('crmEmailHtmlApply')?.addEventListener('click', applyHtmlTemplate);
+    document.getElementById('crmEmailHtmlFile')?.addEventListener('change', applyHtmlTemplate);
+    document.getElementById('crmEmailModeHtml')?.addEventListener('click', () => {
+        const source = emailHtmlSource();
+        if (source && !emailHtmlMode) source.value = emailEditor?.innerHTML || source.value;
+        setEmailHtmlMode(true);
+    });
+    document.getElementById('crmEmailModeVisual')?.addEventListener('click', () => {
+        const html = emailHtmlSource()?.value || '';
+        if (looksLikeHtmlTemplate(html)) {
+            setEmailTemplateStatus('Esta plantilla HTML se edita en modo HTML para no perder tablas ni estilos.');
+            setEmailHtmlMode(true);
+            return;
+        }
+        if (emailEditor) emailEditor.innerHTML = html;
+        setEmailHtmlMode(false);
+    });
+    document.querySelectorAll('[data-crm-email-insert]').forEach((btn) => {
+        btn.addEventListener('click', () => insertContactField(btn.getAttribute('data-crm-email-insert')));
+    });
+    document.getElementById('crmEmailHtmlSource')?.addEventListener('input', () => {
+        if (emailHtmlMode) {
+            const preview = document.getElementById('crmEmailHtmlPreview');
+            if (preview) preview.innerHTML = emailHtmlSource()?.value || '';
+            syncEmailBody();
+        }
+    });
 
     const importForm = document.getElementById('crmImportForm');
+    const importCommitBtn = document.getElementById('crmImportCommit');
+    const importPreview = document.getElementById('crmImportPreview');
+    const importTokenField = document.getElementById('crmImportToken');
+
+    function resetImportPreview() {
+        if (importPreview) importPreview.classList.add('d-none');
+        if (importTokenField) importTokenField.value = '';
+        if (importCommitBtn) importCommitBtn.classList.add('d-none');
+        const submitBtn = document.getElementById('crmImportSubmit');
+        if (submitBtn) submitBtn.classList.remove('d-none');
+    }
+
     if (importForm) {
         importForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const errBox = document.getElementById('crmImportFormErrors');
             const okBox = document.getElementById('crmImportFormResult');
             const submitBtn = document.getElementById('crmImportSubmit');
+            const type = document.getElementById('crmImportType')?.value || 'companies';
             if (errBox) {
                 errBox.classList.add('d-none');
                 errBox.innerHTML = '';
@@ -957,11 +1447,14 @@
             }
             if (submitBtn) {
                 submitBtn.disabled = true;
-                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Importando…';
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Revisando…';
             }
 
             try {
-                const res = await fetch(importForm.action, {
+                const previewUrl = type === 'contacts'
+                    ? (root.getAttribute('data-import-preview') || importForm.action)
+                    : importForm.action;
+                const res = await fetch(previewUrl, {
                     method: 'POST',
                     headers: {
                         'X-CSRF-TOKEN': csrf,
@@ -984,6 +1477,29 @@
                     if (errBox) {
                         errBox.innerHTML = msg;
                         errBox.classList.remove('d-none');
+                    }
+                    return;
+                }
+
+                if (data.preview) {
+                    const summary = data.summary || {};
+                    const summaryBox = document.getElementById('crmImportPreviewSummary');
+                    const list = document.getElementById('crmImportPreviewList');
+                    if (summaryBox) {
+                        summaryBox.textContent = data.message || '';
+                    }
+                    if (list) {
+                        list.innerHTML = (data.sample || []).map((row) => (
+                            `<li><strong>${escapeHtml(row.email || 'sin email')}</strong> · ${escapeHtml(row.status)}${row.reason ? ' · ' + escapeHtml(row.reason) : ''}</li>`
+                        )).join('');
+                    }
+                    if (importPreview) importPreview.classList.remove('d-none');
+                    if (importTokenField) importTokenField.value = data.import_token || '';
+                    if (submitBtn) submitBtn.classList.add('d-none');
+                    if (importCommitBtn) importCommitBtn.classList.remove('d-none');
+                    if (okBox) {
+                        okBox.innerHTML = 'Revisa el resumen y confirma la importación.';
+                        okBox.classList.remove('d-none');
                     }
                     return;
                 }
@@ -1011,6 +1527,443 @@
             }
         });
     }
+
+    if (importCommitBtn) {
+        importCommitBtn.addEventListener('click', async () => {
+            const errBox = document.getElementById('crmImportFormErrors');
+            const okBox = document.getElementById('crmImportFormResult');
+            const token = importTokenField?.value || '';
+            const action = document.getElementById('crmImportDuplicateAction')?.value || 'skip';
+            if (!token) return;
+            importCommitBtn.disabled = true;
+            try {
+                const body = new FormData();
+                body.append('import_token', token);
+                body.append('duplicate_action', action);
+                const res = await fetch(root.getAttribute('data-import-commit'), {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': csrf,
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body,
+                    credentials: 'same-origin',
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || data.success === false) {
+                    if (errBox) {
+                        errBox.textContent = data.message || 'No se pudo confirmar la importación.';
+                        errBox.classList.remove('d-none');
+                    }
+                    return;
+                }
+                if (okBox) {
+                    okBox.textContent = data.message || 'Importación completada.';
+                    okBox.classList.remove('d-none');
+                }
+                flash(data.message || 'Importación completada.');
+                setTimeout(() => window.location.reload(), 1500);
+            } catch (err) {
+                if (errBox) {
+                    errBox.textContent = 'Error de red al confirmar la importación.';
+                    errBox.classList.remove('d-none');
+                }
+            } finally {
+                importCommitBtn.disabled = false;
+            }
+        });
+    }
+
+    document.getElementById('crmImportModal')?.addEventListener('hidden.bs.modal', resetImportPreview);
+
+    const kanban = document.getElementById('crmKanban');
+    const lostModalEl = document.getElementById('lostReasonModal');
+    const lostModal = lostModalEl && window.bootstrap ? new bootstrap.Modal(lostModalEl) : null;
+    let pendingLost = null;
+
+    async function moveDealStage(url, stage, lostReason) {
+        const body = new FormData();
+        body.append('_method', 'PATCH');
+        body.append('stage', stage);
+        if (lostReason) body.append('lost_reason', lostReason);
+        const res = await fetch(url, {
+            method: 'POST',
+            headers,
+            body,
+            credentials: 'same-origin',
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) {
+            throw new Error(data.message || (data.errors && Object.values(data.errors).flat()[0]) || 'No se pudo cambiar la etapa.');
+        }
+        return data;
+    }
+
+    if (kanban) {
+        let dragged = null;
+        kanban.addEventListener('dragstart', (e) => {
+            const card = e.target.closest('.crm-kanban-card');
+            if (!card) return;
+            dragged = card;
+            e.dataTransfer.setData('text/plain', card.dataset.crmDealId || '');
+        });
+        kanban.querySelectorAll('.crm-kanban-col').forEach((col) => {
+            col.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                col.classList.add('is-drop');
+            });
+            col.addEventListener('dragleave', () => col.classList.remove('is-drop'));
+            col.addEventListener('drop', async (e) => {
+                e.preventDefault();
+                col.classList.remove('is-drop');
+                if (!dragged) return;
+                const stage = col.dataset.crmKanbanStage;
+                const url = dragged.dataset.crmStageUrl;
+                if (!stage || !url) return;
+                if (stage === 'lost') {
+                    pendingLost = { url, card: dragged, col };
+                    const input = document.getElementById('crmLostReasonInput');
+                    if (input) input.value = '';
+                    lostModal?.show();
+                    return;
+                }
+                try {
+                    await moveDealStage(url, stage);
+                    col.querySelector('.crm-kanban-list')?.appendChild(dragged);
+                    flash('Etapa actualizada.');
+                } catch (err) {
+                    flash(err.message || 'No se pudo mover la oportunidad.');
+                }
+            });
+        });
+    }
+
+    document.getElementById('crmLostReasonConfirm')?.addEventListener('click', async () => {
+        const reason = document.getElementById('crmLostReasonInput')?.value.trim() || '';
+        if (!pendingLost || !reason) {
+            flash('Indica el motivo de pérdida.');
+            return;
+        }
+        try {
+            await moveDealStage(pendingLost.url, 'lost', reason);
+            pendingLost.col.querySelector('.crm-kanban-list')?.appendChild(pendingLost.card);
+            lostModal?.hide();
+            flash('Oportunidad marcada como perdida.');
+        } catch (err) {
+            flash(err.message || 'No se pudo marcar como perdida.');
+        } finally {
+            pendingLost = null;
+        }
+    });
+
+    const quoteModalEl = document.getElementById('quoteModal');
+    const quoteModal = quoteModalEl && window.bootstrap ? new bootstrap.Modal(quoteModalEl) : null;
+    let quoteStoreUrl = '';
+
+    async function openQuoteModal(btn) {
+        if (!quoteModal) return;
+        quoteStoreUrl = btn.dataset.crmQuotesStore || '';
+        const currency = btn.dataset.crmCurrency || 'USD';
+        const currencyField = document.getElementById('crmQuoteCurrency');
+        const taxField = document.getElementById('crmQuoteTaxRate');
+        const descriptionField = document.getElementById('crmQuoteDescription');
+        const priceField = document.querySelector('#crmQuoteForm [name="unit_price"]');
+        if (currencyField) currencyField.value = currency;
+        if (taxField) taxField.value = currency === 'COP' ? '0.19' : '0';
+        if (descriptionField && !descriptionField.value.trim()) {
+            descriptionField.value = btn.dataset.crmDealTitle || '';
+        }
+        if (priceField && (!priceField.value || Number(priceField.value) === 0) && btn.dataset.crmDealAmount) {
+            priceField.value = btn.dataset.crmDealAmount;
+        }
+        const existing = document.getElementById('quoteExisting');
+        if (existing) existing.innerHTML = 'Cargando cotizaciones…';
+        quoteModal.show();
+        try {
+            const res = await fetch(btn.dataset.crmQuotesUrl, { headers });
+            const data = await res.json();
+            const quotes = Array.isArray(data.quotes) ? data.quotes : [];
+            if (existing) {
+                existing.innerHTML = quotes.length
+                    ? quotes.map((quote) => `
+                        <div class="d-flex justify-content-between align-items-center border rounded p-2 mb-2">
+                            <div><strong>${escapeHtml(quote.quote_number)}</strong> · ${escapeHtml(quote.currency)} ${Number(quote.grand_total).toFixed(2)} · ${escapeHtml(quote.status)}</div>
+                            <div class="d-flex gap-2">
+                                <a class="btn btn-sm btn-outline-dark" href="${quote.pdf_url}" target="_blank" rel="noopener">PDF</a>
+                                <button type="button" class="btn btn-sm btn-dark" data-crm-quote-send="${quote.send_url}">Enviar</button>
+                            </div>
+                        </div>`).join('')
+                    : '<div class="text-muted">Todavía no hay cotizaciones.</div>';
+            }
+        } catch (err) {
+            if (existing) existing.textContent = 'No se pudieron cargar las cotizaciones.';
+        }
+    }
+
+    document.getElementById('crmQuoteSubmit')?.addEventListener('click', async () => {
+        const form = document.getElementById('crmQuoteForm');
+        const errBox = document.getElementById('crmQuoteFormErrors');
+        const okBox = document.getElementById('crmQuoteFormResult');
+        if (!form || !quoteStoreUrl) return;
+        const description = (form.querySelector('[name="item_description"]')?.value || '').trim();
+        const quantity = form.querySelector('[name="quantity"]')?.value || '1';
+        const unitPrice = form.querySelector('[name="unit_price"]')?.value || '0';
+        if (!description) {
+            if (errBox) {
+                errBox.textContent = 'Escribe la descripción del ítem.';
+                errBox.classList.remove('d-none');
+            }
+            return;
+        }
+        const body = new FormData();
+        body.append('currency', form.querySelector('[name="currency"]')?.value || 'USD');
+        body.append('discount_total', form.querySelector('[name="discount_total"]')?.value || '0');
+        body.append('tax_rate', form.querySelector('[name="tax_rate"]')?.value || '0');
+        body.append('items[0][description]', description);
+        body.append('items[0][quantity]', quantity);
+        body.append('items[0][unit_price]', unitPrice);
+        try {
+            const res = await fetch(quoteStoreUrl, { method: 'POST', headers, body, credentials: 'same-origin' });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || data.success === false) {
+                const firstError = data.errors ? Object.values(data.errors).flat()[0] : '';
+                throw new Error(firstError || data.message || 'No se pudo crear la cotización.');
+            }
+            if (okBox) {
+                okBox.textContent = data.message || 'Cotización creada.';
+                okBox.classList.remove('d-none');
+            }
+            if (errBox) errBox.classList.add('d-none');
+        } catch (err) {
+            if (errBox) {
+                errBox.textContent = err.message;
+                errBox.classList.remove('d-none');
+            }
+        }
+    });
+
+    document.getElementById('quoteExisting')?.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-crm-quote-send]');
+        if (!btn) return;
+        try {
+            const res = await fetch(btn.dataset.crmQuoteSend, { method: 'POST', headers, credentials: 'same-origin' });
+            const data = await res.json().catch(() => ({}));
+            flash(data.message || (res.ok ? 'Cotización enviada.' : 'No se pudo enviar.'));
+        } catch (err) {
+            flash('No se pudo enviar la cotización.');
+        }
+    });
+
+    root.addEventListener('click', (e) => {
+        const quoteBtn = e.target.closest('[data-crm-quote]');
+        if (quoteBtn) {
+            openQuoteModal(quoteBtn);
+        }
+    });
+
+    const shareModalEl = document.getElementById('contentShareModal');
+    const shareModal = shareModalEl && window.bootstrap ? new bootstrap.Modal(shareModalEl) : null;
+    let shareUrl = '';
+
+    async function openContentShare(url, name) {
+        if (!shareModal || !url) return;
+        shareUrl = url;
+        const subtitle = document.getElementById('contentShareSubtitle');
+        const select = document.getElementById('contentShareSelect');
+        const result = document.getElementById('contentShareResult');
+        if (subtitle) subtitle.textContent = name || '';
+        if (result) result.classList.add('d-none');
+        if (select) select.innerHTML = '<option value="">Cargando…</option>';
+        shareModal.show();
+        try {
+            const res = await fetch(root.dataset.contentLibrary, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+            const data = await res.json();
+            const items = Array.isArray(data.items) ? data.items : [];
+            if (select) {
+                select.innerHTML = items.length
+                    ? items.map((item) => `<option value="${escapeHtml(item.type)}:${item.id}">${escapeHtml(item.type)} · ${escapeHtml(item.title || '')}</option>`).join('')
+                    : '<option value="">No hay contenido publicado</option>';
+            }
+        } catch (err) {
+            if (select) select.innerHTML = '<option value="">No se pudo cargar el contenido</option>';
+        }
+    }
+
+    document.getElementById('contentShareGenerate')?.addEventListener('click', async () => {
+        const select = document.getElementById('contentShareSelect');
+        const value = select?.value || '';
+        if (!shareUrl || !value.includes(':')) return;
+        const [type, id] = value.split(':');
+        const body = new FormData();
+        body.append('_token', csrf);
+        body.append('type', type);
+        body.append('id', id);
+        try {
+            const res = await fetch(shareUrl, { method: 'POST', headers, body, credentials: 'same-origin' });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) {
+                alert(data.message || 'No se pudo generar el enlace.');
+                return;
+            }
+            const result = document.getElementById('contentShareResult');
+            const input = document.getElementById('contentShareUrl');
+            if (input) input.value = data.url || '';
+            if (result) result.classList.remove('d-none');
+            if (navigator.clipboard && data.url) {
+                navigator.clipboard.writeText(data.url).catch(() => {});
+            }
+            flash(data.message || 'Enlace listo.');
+        } catch (err) {
+            alert('Error de conexión.');
+        }
+    });
+
+    function selectedContactPayload() {
+        const body = new FormData();
+        body.append('_token', csrf);
+        const allMatching = typeof contactsSelectAllMatching !== 'undefined' && contactsSelectAllMatching;
+        if (allMatching) {
+            body.append('all', '1');
+            const q = (root.dataset.contactsQ || '').trim();
+            const stage = (root.dataset.contactsStage || '').trim();
+            if (q) body.append('q', q);
+            if (stage) body.append('stage', stage);
+        } else {
+            selectedIds('contact').forEach((id) => body.append('ids[]', id));
+        }
+        return body;
+    }
+
+    document.getElementById('crmBulkStageApply')?.addEventListener('click', async () => {
+        const stage = document.getElementById('crmBulkStage')?.value || '';
+        if (!stage) return alert('Elige un estado.');
+        const body = selectedContactPayload();
+        body.append('lifecycle_stage', stage);
+        const res = await fetch(root.dataset.bulkStage, { method: 'POST', headers, body, credentials: 'same-origin' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return alert(data.message || 'No se pudo cambiar el estado.');
+        flash(data.message || 'Estado actualizado.');
+        window.location.reload();
+    });
+
+    document.getElementById('crmBulkSequenceApply')?.addEventListener('click', async () => {
+        const sequenceId = document.getElementById('crmBulkSequence')?.value || '';
+        if (!sequenceId) return alert('Elige una secuencia.');
+        const body = selectedContactPayload();
+        body.append('sequence_id', sequenceId);
+        const res = await fetch(root.dataset.sequenceEnroll, { method: 'POST', headers, body, credentials: 'same-origin' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return alert(data.message || 'No se pudo inscribir.');
+        flash(data.message || 'Contactos inscritos.');
+        window.location.reload();
+    });
+
+    document.getElementById('crmBulkExport')?.addEventListener('click', async () => {
+        const body = selectedContactPayload();
+        const res = await fetch(root.dataset.bulkExport, { method: 'POST', headers, body, credentials: 'same-origin' });
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            return alert(data.message || 'No se pudo exportar.');
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'contactos-crm.csv';
+        link.click();
+        URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('crmSequenceForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const body = new FormData(form);
+        body.append('_token', csrf);
+        const step2 = form.querySelector('[name="steps[1][template_id]"]');
+        if (step2 && !step2.value) {
+            body.delete('steps[1][template_id]');
+            body.delete('steps[1][delay_hours]');
+            body.delete('steps[1][condition]');
+        }
+        const res = await fetch(root.dataset.sequenceStore, { method: 'POST', headers, body, credentials: 'same-origin' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return alert(data.message || 'No se pudo crear la secuencia.');
+        flash(data.message || 'Secuencia creada.');
+        window.location.reload();
+    });
+
+    let activeWaPhone = '';
+    let activeWaContactId = '';
+
+    async function loadWaThread(phone, contactId, name) {
+        activeWaPhone = phone || '';
+        activeWaContactId = contactId || '';
+        const title = document.getElementById('crmWaThreadName');
+        const phoneEl = document.getElementById('crmWaThreadPhone');
+        const bodyEl = document.getElementById('crmWaThreadBody');
+        const leadBtn = document.getElementById('crmWaCreateLead');
+        if (title) title.textContent = name || 'Conversación';
+        if (phoneEl) phoneEl.textContent = phone || '';
+        if (leadBtn) leadBtn.classList.toggle('d-none', Boolean(contactId));
+        if (bodyEl) bodyEl.innerHTML = '<div class="text-muted">Cargando…</div>';
+        const params = new URLSearchParams();
+        if (phone) params.set('phone', phone);
+        if (contactId) params.set('contact_id', contactId);
+        try {
+            const res = await fetch(`${root.dataset.whatsappThread}?${params.toString()}`, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+            const data = await res.json();
+            const items = Array.isArray(data.items) ? data.items : [];
+            if (bodyEl) {
+                bodyEl.innerHTML = items.length
+                    ? items.map((item) => `
+                        <div class="crm-whatsapp-bubble ${item.direction === 'inbound' ? 'crm-whatsapp-bubble--in' : 'crm-whatsapp-bubble--out'}">
+                            <div>${escapeHtml(item.body || '')}</div>
+                            <div class="crm-whatsapp-bubble-meta">${item.direction === 'inbound' ? 'Recibido' : 'Enviado'} · ${escapeHtml(item.received_at || '')}${item.status ? ' · ' + escapeHtml(item.status) : ''}</div>
+                        </div>`).join('')
+                    : '<div class="text-muted">Sin mensajes.</div>';
+            }
+        } catch (err) {
+            if (bodyEl) bodyEl.innerHTML = '<div class="text-danger">No se pudo cargar el chat.</div>';
+        }
+    }
+
+    document.getElementById('crmWaList')?.addEventListener('click', (e) => {
+        const item = e.target.closest('[data-crm-wa-thread]');
+        if (!item) return;
+        document.querySelectorAll('[data-crm-wa-thread]').forEach((el) => el.classList.remove('active'));
+        item.classList.add('active');
+        loadWaThread(item.dataset.phone, item.dataset.contactId, item.dataset.name);
+    });
+
+    document.getElementById('crmWaCreateLead')?.addEventListener('click', async () => {
+        if (!activeWaPhone) return;
+        const body = new FormData();
+        body.append('_token', csrf);
+        body.append('phone', activeWaPhone);
+        const res = await fetch(root.dataset.whatsappLead, { method: 'POST', headers, body, credentials: 'same-origin' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return alert(data.message || 'No se pudo crear el lead.');
+        flash(data.message || 'Lead creado.');
+        window.location.reload();
+    });
+
+    document.getElementById('crmWaCompose')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!activeWaPhone) return alert('Selecciona una conversación.');
+        const template = (document.getElementById('crmWaTemplate')?.value || document.getElementById('crmWaTemplateCustom')?.value || '').trim();
+        const text = (document.getElementById('crmWaBody')?.value || '').trim();
+        const body = new FormData();
+        body.append('_token', csrf);
+        body.append('phone', activeWaPhone);
+        if (template) body.append('template', template);
+        if (text) body.append('body', text);
+        const res = await fetch(root.dataset.whatsappSend, { method: 'POST', headers, body, credentials: 'same-origin' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return alert(data.message || 'No se pudo enviar.');
+        flash(data.message || 'Mensaje enviado.');
+        loadWaThread(activeWaPhone, activeWaContactId, document.getElementById('crmWaThreadName')?.textContent || '');
+    });
 
     updateContactBulkBar();
     updateCompanyBulkBar();

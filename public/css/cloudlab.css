@@ -2582,22 +2582,47 @@ body {
 }
 .cl-trust-item {
     display: flex;
-    align-items: flex-start;
-    gap: 0.8rem;
+    align-items: center;
+    gap: 0.9rem;
     padding: 0.25rem 0;
 }
 .cl-trust-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    background: var(--brand-slate-100);
-    border: 1px solid var(--cl-border);
-    color: var(--brand-cyan-ink);
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.05rem;
     flex-shrink: 0;
+    line-height: 1;
+    box-shadow: 0 8px 16px -10px rgba(15, 23, 42, 0.45);
+}
+.cl-trust-icon i {
+    display: block;
+    font-size: 1.75rem;
+    line-height: 1;
+    color: inherit;
+}
+.cl-trust-icon svg {
+    display: block;
+    width: 30px;
+    height: 30px;
+}
+.cl-trust-icon--microsoft {
+    background: #ffffff;
+    border: 1px solid var(--cl-border-strong);
+}
+.cl-trust-icon--privacy {
+    background: linear-gradient(135deg, #10b981 0%, #047857 100%);
+    color: #ffffff;
+}
+.cl-trust-icon--delivery {
+    background: linear-gradient(135deg, #00c2de 0%, #075f73 100%);
+    color: #ffffff;
+}
+.cl-trust-icon--region {
+    background: linear-gradient(135deg, #6366f1 0%, #4338ca 100%);
+    color: #ffffff;
 }
 .cl-trust-item strong {
     display: block;
@@ -2607,7 +2632,7 @@ body {
     line-height: 1.3;
     margin-bottom: 0.15rem;
 }
-.cl-trust-item span {
+.cl-trust-item > div > span {
     display: block;
     font-size: 0.78rem;
     color: var(--brand-slate-500);

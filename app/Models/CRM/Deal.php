@@ -15,6 +15,9 @@ class Deal extends Model
     protected $fillable = [
         'title',
         'amount',
+        'currency',
+        'exchange_rate_snapshot',
+        'external_invoice_ref',
         'stage',
         'contact_id',
         'company_id',
@@ -22,13 +25,22 @@ class Deal extends Model
         'expected_close_date',
         'description',
         'probability',
+        'lost_reason',
+        'sort_order',
     ];
 
     protected $casts = [
         'amount' => 'decimal:2',
+        'exchange_rate_snapshot' => 'decimal:4',
         'expected_close_date' => 'date',
         'probability' => 'integer',
+        'sort_order' => 'integer',
     ];
+
+    public function quotes()
+    {
+        return $this->hasMany(Quote::class, 'opportunity_id');
+    }
 
     public function contact()
     {
@@ -68,12 +80,12 @@ class Deal extends Model
     public function stageLabel(): string
     {
         return match ($this->stage) {
-            'prospecting' => 'Prospección',
-            'qualified' => 'Calificación',
+            'prospecting' => 'Nuevo',
+            'qualified' => 'Calificado',
             'proposal' => 'Propuesta',
             'negotiation' => 'Negociación',
-            'won' => 'Ganada',
-            'lost' => 'Perdida',
+            'won' => 'Ganado',
+            'lost' => 'Perdido',
             default => ucfirst($this->stage),
         };
     }

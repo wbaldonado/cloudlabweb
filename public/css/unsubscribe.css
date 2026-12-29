@@ -1,0 +1,37 @@
+body.unsub-page {
+    font-family: system-ui, sans-serif;
+    background: #0a1220;
+    color: #e8f4f7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+}
+
+.unsub-card {
+    background: #121c2e;
+    border: 1px solid rgba(0, 229, 255, 0.25);
+    border-radius: 16px;
+    padding: 2rem;
+    max-width: 420px;
+    text-align: center;
+}
+
+.unsub-card h1 {
+    margin-top: 0;
+}
+
+.unsub-card a {
+    color: #7ef9ff;
+}
+
+.unsub-card button {
+    background: #00e5ff;
+    color: #05070a;
+    border: 0;
+    border-radius: 8px;
+    padding: 0.7rem 1.2rem;
+    font-weight: 700;
+    cursor: pointer;
+}

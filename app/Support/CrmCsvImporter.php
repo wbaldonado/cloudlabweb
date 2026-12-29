@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\CRM\Company;
 use App\Models\CRM\Contact;
+use App\Support\EmailDeliverability;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -493,6 +494,223 @@ class CrmCsvImporter
         }
 
         return compact('created', 'updated', 'skipped', 'errors');
+    }
+
+    /**
+     * @param  list<array<string, string>>  $rows
+     * @return array{summary:array<string,int>,rows:list<array<string,mixed>>}
+     */
+    public function previewContacts(array $rows): array
+    {
+        $seen = [];
+        $classified = [];
+        $summary = [
+            'new' => 0,
+            'duplicate_db' => 0,
+            'duplicate_file' => 0,
+            'invalid' => 0,
+        ];
+
+        foreach ($rows as $index => $row) {
+            $email = EmailDeliverability::normalize($row['email'] ?? null);
+            $phone = EmailDeliverability::normalizePhone($row['phone'] ?? null);
+            $status = 'new';
+            $reason = null;
+
+            if ($email === null || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $status = 'invalid';
+                $reason = 'Email mal formado';
+            } elseif (EmailDeliverability::isSuppressed($email)) {
+                $status = 'invalid';
+                $reason = 'Email en lista de supresión';
+            } elseif (isset($seen[$email])) {
+                $status = 'duplicate_file';
+                $reason = 'Repetido en el archivo';
+            } elseif ($this->findContactByEmail($email)) {
+                $status = 'duplicate_db';
+                $reason = 'Ya existe en el CRM';
+            }
+
+            if ($email) {
+                $seen[$email] = true;
+            }
+
+            $summary[$status]++;
+            $classified[] = [
+                'line' => $index + 2,
+                'status' => $status,
+                'reason' => $reason,
+                'first_name' => $row['first_name'] ?? '',
+                'last_name' => $row['last_name'] ?? '',
+                'email' => $email,
+                'phone' => $phone,
+                'job_title' => $row['job_title'] ?? '',
+                'lifecycle_stage' => $row['lifecycle_stage'] ?? 'lead',
+                'lead_source' => $row['lead_source'] ?? 'csv_import',
+                'company_name' => $row['company_name'] ?? '',
+                'notes' => $row['notes'] ?? '',
+                'raw' => $row,
+            ];
+        }
+
+        return [
+            'summary' => $summary,
+            'rows' => $classified,
+        ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @return array{created:int,updated:int,skipped:int,errors:list<string>}
+     */
+    public function commitContacts(array $rows, int $ownerId, string $action = 'skip'): array
+    {
+        $created = 0;
+        $updated = 0;
+        $skipped = 0;
+        $errors = [];
+        $action = $action === 'update_empty' ? 'update_empty' : 'skip';
+
+        foreach (array_chunk($rows, 100) as $chunk) {
+            DB::transaction(function () use ($chunk, $ownerId, $action, &$created, &$updated, &$skipped, &$errors) {
+                foreach ($chunk as $row) {
+                    $status = (string) ($row['status'] ?? '');
+                    if (in_array($status, ['invalid', 'duplicate_file'], true)) {
+                        $skipped++;
+                        continue;
+                    }
+
+                    $raw = is_array($row['raw'] ?? null) ? $row['raw'] : $row;
+                    $email = EmailDeliverability::normalize($row['email'] ?? ($raw['email'] ?? null));
+                    $existing = $email ? $this->findContactByEmail($email) : null;
+
+                    if ($existing && $action === 'skip') {
+                        $skipped++;
+                        continue;
+                    }
+
+                    $payload = $this->contactPayloadFromRow($raw, $ownerId, $email, $row['phone'] ?? null);
+                    $validator = Validator::make($payload, $this->contactRules());
+                    if ($validator->fails()) {
+                        $skipped++;
+                        if (count($errors) < 50) {
+                            $errors[] = ($payload['first_name'] ?: 'fila').': '.$validator->errors()->first();
+                        }
+                        continue;
+                    }
+
+                    $data = $validator->validated();
+                    if ($existing && $action === 'update_empty') {
+                        $updates = [];
+                        foreach ($data as $key => $value) {
+                            if (in_array($key, ['captured_at', 'owner_id', 'capture_method', 'lead_source'], true)) {
+                                continue;
+                            }
+                            $current = $existing->{$key};
+                            if (($current === null || $current === '') && $value !== null && $value !== '') {
+                                $updates[$key] = $value;
+                            }
+                        }
+                        if ($updates !== []) {
+                            $existing->update($updates);
+                            $updated++;
+                        } else {
+                            $skipped++;
+                        }
+                        continue;
+                    }
+
+                    if ($data['lifecycle_stage'] === 'lead') {
+                        $data['captured_at'] = now();
+                    }
+                    $data['lead_source'] = $data['lead_source'] ?: 'csv_import';
+                    $data['consent_at'] = $data['consent_at'] ?? null;
+                    Contact::create($data);
+                    $created++;
+                }
+            });
+        }
+
+        return compact('created', 'updated', 'skipped', 'errors');
+    }
+
+    protected function findContactByEmail(string $email): ?Contact
+    {
+        $query = Contact::query();
+        if (\Illuminate\Support\Facades\Schema::hasColumn('crm_contacts', 'email_normalized')) {
+            return $query->where(function ($inner) use ($email) {
+                $inner->where('email_normalized', $email)
+                    ->orWhereRaw('LOWER(email) = ?', [$email]);
+            })->first();
+        }
+
+        return $query->whereRaw('LOWER(email) = ?', [$email])->first();
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    protected function contactPayloadFromRow(array $row, int $ownerId, ?string $email, mixed $phone): array
+    {
+        $stage = Str::lower(trim((string) ($row['lifecycle_stage'] ?? 'lead')));
+        $stageMap = [
+            'nuevo' => 'lead',
+            'lead' => 'lead',
+            'contactado' => 'mql',
+            'mql' => 'mql',
+            'calificado' => 'sql',
+            'sql' => 'sql',
+            'cliente' => 'customer',
+            'customer' => 'customer',
+        ];
+        $stage = $stageMap[$stage] ?? $stage;
+
+        $companyName = trim((string) ($row['company_name'] ?? ''));
+        $companyId = null;
+        if ($companyName !== '') {
+            $company = Company::query()
+                ->whereRaw('LOWER(name) = ?', [Str::lower($companyName)])
+                ->first();
+            if (! $company) {
+                $company = Company::create(['name' => $companyName, 'country' => 'Colombia']);
+            }
+            $companyId = $company->id;
+        }
+
+        return [
+            'first_name' => $row['first_name'] ?? '',
+            'last_name' => $row['last_name'] ?? '',
+            'email' => $email,
+            'phone' => EmailDeliverability::normalizePhone(is_string($phone) ? $phone : ($row['phone'] ?? null)),
+            'job_title' => $this->nullIfEmpty($row['job_title'] ?? null),
+            'lifecycle_stage' => $stage !== '' ? $stage : 'lead',
+            'lead_source' => $this->nullIfEmpty($row['lead_source'] ?? null) ?? 'csv_import',
+            'capture_method' => 'import',
+            'owner_id' => $ownerId,
+            'company_id' => $companyId,
+            'notes' => $this->nullIfEmpty($row['notes'] ?? null),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function contactRules(): array
+    {
+        return [
+            'first_name' => 'required|string|max:255',
+            'last_name' => 'required|string|max:255',
+            'email' => 'nullable|email|max:255',
+            'phone' => 'nullable|string|max:255',
+            'job_title' => 'nullable|string|max:255',
+            'lifecycle_stage' => 'required|in:lead,mql,sql,customer',
+            'lead_source' => 'nullable|string|max:255',
+            'capture_method' => 'nullable|string|max:255',
+            'owner_id' => 'nullable|exists:users,id',
+            'company_id' => 'nullable|exists:crm_companies,id',
+            'notes' => 'nullable|string',
+        ];
     }
 
     /**

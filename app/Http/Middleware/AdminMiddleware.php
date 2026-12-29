@@ -16,8 +16,17 @@ class AdminMiddleware
      */
     public function handle(Request $request, Closure $next)
     {
-        if (!auth()->check() || !auth()->user()->is_admin) {
+        if (! auth()->check() || ! \App\Support\CrmAccess::canAccess()) {
             return redirect()->route('admin.login')->with('error', 'You do not have permission to access this area.');
+        }
+
+        if (! \App\Support\CrmAccess::isAdmin()) {
+            $name = (string) $request->route()?->getName();
+            $allowed = str_starts_with($name, 'admin.crm.')
+                || in_array($name, ['admin.logout', 'admin.password.edit', 'admin.password.update'], true);
+            if (! $allowed) {
+                return redirect()->route('admin.crm.dashboard');
+            }
         }
 
         return $next($request);

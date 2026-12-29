@@ -110,6 +110,7 @@
                 <div class="position-sticky pt-3">
                     <h4 class="text-white px-3 mb-3 d-none d-md-block">Admin Panel</h4>
                     <ul class="nav flex-column">
+                        @if(\App\Support\CrmAccess::isAdmin())
                         <li class="nav-item">
                             <a class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}">
                                 <i class="bi bi-speedometer2"></i> Dashboard
@@ -140,6 +141,7 @@
                                 <i class="bi bi-chat-quote"></i> Knowledge Base
                             </a>
                         </li>
+                        @endif
                         <li class="nav-item">
                             <a class="nav-link {{ request()->routeIs('admin.password.*') ? 'active' : '' }}" href="{{ route('admin.password.edit') }}">
                                 <i class="bi bi-shield-lock"></i> Reset Password
@@ -153,9 +155,11 @@
                                 <i class="bi bi-box-arrow-up-right ms-1 small"></i>
                                 @endif
                             </a>
+                            @if(\App\Support\CrmAccess::isAdmin())
                             <a class="nav-link {{ request()->routeIs('admin.crm.campaigns.*') ? 'active' : '' }}" href="{{ \Illuminate\Support\Facades\Route::has('admin.crm.campaigns.index') ? route('admin.crm.campaigns.index') : url('/admin/crm/campaigns') }}">
                                 <i class="bi bi-megaphone"></i> Campañas email
                             </a>
+                            @endif
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" href="{{ route('home') }}" target="_blank">

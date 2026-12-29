@@ -24,9 +24,13 @@ class AuthController extends Controller
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
 
-            if (Auth::user()->is_admin) {
+            if (\App\Support\CrmAccess::canAccess()) {
                 $request->session()->put('admin_last_activity', now()->timestamp);
-                return redirect()->intended(route('admin.dashboard'));
+                $home = \App\Support\CrmAccess::isAdmin()
+                    ? route('admin.dashboard')
+                    : route('admin.crm.dashboard');
+
+                return redirect()->intended($home);
             } else {
                 Auth::logout();
                 return back()->withErrors([

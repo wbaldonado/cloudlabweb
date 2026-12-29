@@ -25,7 +25,7 @@ class CrmCampaignEmail extends Mailable
         $fromName = $this->campaign->from_name ?: (string) (config('mail.from.name') ?: config('app.name'));
         $html = CampaignMailer::buildHtml($this->campaign, $this->recipient);
         $text = CampaignMailer::buildText($this->campaign, $this->recipient);
-        $unsub = route('crm.track.unsubscribe', $this->recipient->token);
+        $unsub = CampaignMailer::unsubscribeUrl($this->recipient);
         $messageId = CrmEmail::messageId();
 
         $mailable = $this->subject($this->campaign->subject)

@@ -16,6 +16,12 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule)
     {
         $schedule->command('crm:fetch-inbox')->everyTenMinutes();
+        $schedule->command('crm:process-sequences')->everyFifteenMinutes()->withoutOverlapping();
+        $schedule->call(function () {
+            \Illuminate\Support\Facades\Cache::put('crm:schedule:heartbeat', now()->timestamp, now()->addDay());
+        })->everyMinute();
+        $schedule->command('crm:health-check')->everyFifteenMinutes()->withoutOverlapping();
+        $schedule->command('crm:cleanup')->weekly();
     }
 
     /**

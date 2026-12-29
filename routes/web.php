@@ -23,15 +23,38 @@ use App\Http\Controllers\Admin\CRM\DashboardController as CRMDashboardController
 use App\Http\Controllers\Admin\CRM\DealController as CRMDealController;
 use App\Http\Controllers\Admin\CRM\ImportController as CRMImportController;
 use App\Http\Controllers\Admin\CRM\CampaignController as CRMCampaignController;
+use App\Http\Controllers\Admin\CRM\QuoteController as CRMQuoteController;
+use App\Http\Controllers\Admin\CRM\SequenceController as CRMSequenceController;
+use App\Http\Controllers\Admin\CRM\WhatsAppChatController as CRMWhatsAppChatController;
+use App\Http\Controllers\Admin\CRM\ContentShareController as CRMContentShareController;
+use App\Http\Controllers\Admin\CRM\ContactBulkController as CRMContactBulkController;
 use App\Http\Controllers\Admin\AdminCrmController;
 use App\Http\Controllers\CrmTrackingController;
+use App\Http\Controllers\ContentTrackController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\WhatsAppWebhookController;
+use App\Http\Controllers\UnsubscribeController;
+use App\Http\Controllers\EmailWebhookController;
 
 // CRM campaign tracking (public, no auth)
-Route::get('/t/o/{token}', [CrmTrackingController::class, 'open'])->name('crm.track.open');
-Route::get('/t/c/{token}', [CrmTrackingController::class, 'click'])->name('crm.track.click');
-Route::get('/t/u/{token}', [CrmTrackingController::class, 'unsubscribe'])->name('crm.track.unsubscribe');
+Route::middleware('throttle:60,1')->group(function () {
+    Route::get('/r/{type}/{id}', [ContentTrackController::class, 'redirect'])
+        ->where(['type' => 'Blog|Project|KnowledgeBase', 'id' => '[0-9]+'])
+        ->name('crm.content.track');
+    Route::get('/t/o/{token}', [CrmTrackingController::class, 'open'])->name('crm.track.open');
+    Route::get('/t/c/{token}', [CrmTrackingController::class, 'click'])->name('crm.track.click');
+    Route::get('/t/u/{token}', [CrmTrackingController::class, 'unsubscribe'])->name('crm.track.unsubscribe');
+    Route::post('/t/u/{token}', [CrmTrackingController::class, 'unsubscribeOneClick'])->name('crm.track.unsubscribe.oneclick');
+    Route::get('/unsubscribe/{contact}', [UnsubscribeController::class, 'show'])
+        ->name('campaigns.unsubscribe')
+        ->middleware('signed');
+    Route::post('/unsubscribe/{contact}', [UnsubscribeController::class, 'confirm'])
+        ->name('campaigns.unsubscribe.confirm')
+        ->middleware('signed');
+});
+Route::post('/webhooks/email/{provider}', [EmailWebhookController::class, 'handle'])
+    ->middleware('throttle:60,1')
+    ->name('webhooks.email');
 
 /*
 |--------------------------------------------------------------------------
@@ -55,7 +78,9 @@ Route::get('/sitemap.xml', [\App\Http\Controllers\SitemapController::class, 'ind
 
 // Meta WhatsApp Cloud API webhook (no auth / CSRF excluded)
 Route::get('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify'])->name('whatsapp.webhook.verify');
-Route::post('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'handle'])->name('whatsapp.webhook.handle');
+Route::post('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'handle'])
+    ->middleware('throttle:60,1')
+    ->name('whatsapp.webhook.handle');
 
 // Old unprefixed URLs permanently move to the Spanish canonical path.
 // url() keeps the application base path (for example /cloudlablatam1/public on XAMPP).
@@ -154,34 +179,63 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'admin.time
     Route::get('crm/companies', fn () => redirect()->route('admin.crm.dashboard'));
     Route::get('crm/contacts', fn () => redirect()->route('admin.crm.dashboard'));
     Route::get('crm/deals', fn () => redirect()->route('admin.crm.dashboard'));
-    Route::post('crm/companies', [CRMCompanyController::class, 'store'])->name('crm.companies.store');
-    Route::post('crm/companies/bulk-destroy', [CRMCompanyController::class, 'bulkDestroy'])->name('crm.companies.bulk-destroy');
-    Route::put('crm/companies/{company}', [CRMCompanyController::class, 'update'])->name('crm.companies.update');
-    Route::delete('crm/companies/{company}', [CRMCompanyController::class, 'destroy'])->name('crm.companies.destroy');
-    Route::post('crm/contacts/{contact}/email', [CRMContactEmailController::class, 'store'])->name('crm.contacts.email.store');
-    Route::post('crm/email-media', [CRMCampaignController::class, 'uploadMedia'])->name('crm.email.media');
+    Route::get('crm/content-library', [CRMContentShareController::class, 'library'])->name('crm.content.library');
+    Route::get('crm/whatsapp/thread', [CRMWhatsAppChatController::class, 'thread'])->name('crm.whatsapp.thread');
+    Route::post('crm/contacts/export', [CRMContactBulkController::class, 'export'])->name('crm.contacts.export');
+    Route::get('crm/contacts/{contact}/email-context', [CRMContactEmailController::class, 'context'])->name('crm.contacts.email.context');
+    Route::get('crm/email-templates', [CRMContactEmailController::class, 'templates'])->name('crm.email.templates.index');
+    Route::post('crm/email-templates/preview', [CRMContactEmailController::class, 'previewTemplate'])->name('crm.email.templates.preview');
+    Route::get('crm/email-templates/{template}', [CRMContactEmailController::class, 'showTemplate'])->name('crm.email.templates.show');
     Route::get('crm/contacts/{contact}/campaigns', [CRMContactController::class, 'campaigns'])->name('crm.contacts.campaigns');
-    Route::post('crm/contacts', [CRMContactController::class, 'store'])->name('crm.contacts.store');
-    Route::post('crm/contacts/bulk-destroy', [CRMContactController::class, 'bulkDestroy'])->name('crm.contacts.bulk-destroy');
-    Route::put('crm/contacts/{contact}', [CRMContactController::class, 'update'])->name('crm.contacts.update');
-    Route::delete('crm/contacts/{contact}', [CRMContactController::class, 'destroy'])->name('crm.contacts.destroy');
-    Route::post('crm/import', [CRMImportController::class, 'store'])->name('crm.import.store');
+    Route::get('crm/contacts/{contact}/whatsapp', [CRMContactController::class, 'whatsapp'])->name('crm.contacts.whatsapp');
     Route::get('crm/import/template/{type}', [CRMImportController::class, 'template'])->name('crm.import.template');
+    Route::get('crm/contacts/{contact}/timeline', [CRMContactController::class, 'timeline'])->name('crm.contacts.timeline');
+    Route::get('crm/companies/{company}/timeline', [CRMCompanyController::class, 'timeline'])->name('crm.companies.timeline');
     Route::get('crm/campaigns', [AdminCrmController::class, 'campaigns'])->name('crm.campaigns.index');
     Route::get('crm/campaigns/create', [AdminCrmController::class, 'campaignsCreate'])->name('crm.campaigns.create');
     Route::get('crm/campaigns/starters/{id}', [CRMCampaignController::class, 'loadStarterTemplate'])->name('crm.campaigns.starters.load');
-    Route::post('crm/campaigns', [CRMCampaignController::class, 'store'])->name('crm.campaigns.store');
-    Route::post('crm/campaigns/templates/upload', [CRMCampaignController::class, 'uploadTemplate'])->name('crm.campaigns.templates.upload');
     Route::get('crm/campaigns/templates/{slug}', [CRMCampaignController::class, 'loadTemplate'])->name('crm.campaigns.templates.load');
-    Route::delete('crm/campaigns/templates/{slug}', [CRMCampaignController::class, 'destroyTemplate'])->name('crm.campaigns.templates.destroy');
-    Route::post('crm/campaigns/media', [CRMCampaignController::class, 'uploadMedia'])->name('crm.campaigns.media.upload');
     Route::get('crm/campaigns/{campaign}', [CRMCampaignController::class, 'show'])->name('crm.campaigns.show');
-    Route::post('crm/campaigns/{campaign}/send', [CRMCampaignController::class, 'send'])->name('crm.campaigns.send');
-    Route::delete('crm/campaigns/{campaign}', [CRMCampaignController::class, 'destroy'])->name('crm.campaigns.destroy');
-    Route::post('crm/deals', [CRMDealController::class, 'store'])->name('crm.deals.store');
-    Route::put('crm/deals/{deal}', [CRMDealController::class, 'update'])->name('crm.deals.update');
-    Route::delete('crm/deals/{deal}', [CRMDealController::class, 'destroy'])->name('crm.deals.destroy');
-    Route::post('crm/activities', [CRMActivityController::class, 'store'])->name('crm.activities.store');
-    Route::put('crm/activities/{activity}', [CRMActivityController::class, 'update'])->name('crm.activities.update');
-    Route::delete('crm/activities/{activity}', [CRMActivityController::class, 'destroy'])->name('crm.activities.destroy');
+    Route::get('crm/deals/{deal}/quotes', [CRMQuoteController::class, 'index'])->name('crm.deals.quotes.index');
+    Route::get('crm/quotes/{quote}/pdf', [CRMQuoteController::class, 'pdf'])->name('crm.quotes.pdf');
+
+    Route::middleware('crm.write')->group(function () {
+        Route::post('crm/companies', [CRMCompanyController::class, 'store'])->name('crm.companies.store');
+        Route::post('crm/companies/bulk-destroy', [CRMCompanyController::class, 'bulkDestroy'])->name('crm.companies.bulk-destroy');
+        Route::put('crm/companies/{company}', [CRMCompanyController::class, 'update'])->name('crm.companies.update');
+        Route::delete('crm/companies/{company}', [CRMCompanyController::class, 'destroy'])->name('crm.companies.destroy');
+        Route::post('crm/contacts/{contact}/email', [CRMContactEmailController::class, 'store'])->name('crm.contacts.email.store');
+        Route::post('crm/email-media', [CRMCampaignController::class, 'uploadMedia'])->name('crm.email.media');
+        Route::post('crm/email-templates', [CRMContactEmailController::class, 'storeTemplate'])->name('crm.email.templates.store');
+        Route::delete('crm/email-templates/{template}', [CRMContactEmailController::class, 'destroyTemplate'])->name('crm.email.templates.destroy');
+        Route::post('crm/contacts', [CRMContactController::class, 'store'])->name('crm.contacts.store');
+        Route::post('crm/contacts/bulk-destroy', [CRMContactController::class, 'bulkDestroy'])->name('crm.contacts.bulk-destroy');
+        Route::post('crm/contacts/bulk-stage', [CRMContactBulkController::class, 'stage'])->name('crm.contacts.bulk-stage');
+        Route::put('crm/contacts/{contact}', [CRMContactController::class, 'update'])->name('crm.contacts.update');
+        Route::delete('crm/contacts/{contact}', [CRMContactController::class, 'destroy'])->name('crm.contacts.destroy');
+        Route::post('crm/contacts/{contact}/share', [CRMContentShareController::class, 'share'])->name('crm.contacts.share');
+        Route::post('crm/import', [CRMImportController::class, 'store'])->name('crm.import.store');
+        Route::post('crm/contacts/import/preview', [CRMImportController::class, 'preview'])->name('crm.contacts.import.preview');
+        Route::post('crm/contacts/import/commit', [CRMImportController::class, 'commit'])->name('crm.contacts.import.commit');
+        Route::post('crm/campaigns', [CRMCampaignController::class, 'store'])->name('crm.campaigns.store');
+        Route::post('crm/campaigns/templates/upload', [CRMCampaignController::class, 'uploadTemplate'])->name('crm.campaigns.templates.upload');
+        Route::delete('crm/campaigns/templates/{slug}', [CRMCampaignController::class, 'destroyTemplate'])->name('crm.campaigns.templates.destroy');
+        Route::post('crm/campaigns/media', [CRMCampaignController::class, 'uploadMedia'])->name('crm.campaigns.media.upload');
+        Route::post('crm/campaigns/{campaign}/send', [CRMCampaignController::class, 'send'])->name('crm.campaigns.send');
+        Route::delete('crm/campaigns/{campaign}', [CRMCampaignController::class, 'destroy'])->name('crm.campaigns.destroy');
+        Route::post('crm/deals', [CRMDealController::class, 'store'])->name('crm.deals.store');
+        Route::put('crm/deals/{deal}', [CRMDealController::class, 'update'])->name('crm.deals.update');
+        Route::patch('crm/deals/{deal}/stage', [CRMDealController::class, 'updateStage'])->name('crm.deals.stage');
+        Route::patch('crm/opportunities/{deal}/stage', [CRMDealController::class, 'updateStage'])->name('crm.opportunities.stage');
+        Route::post('crm/deals/{deal}/quotes', [CRMQuoteController::class, 'store'])->name('crm.deals.quotes.store');
+        Route::post('crm/quotes/{quote}/send', [CRMQuoteController::class, 'send'])->name('crm.quotes.send');
+        Route::delete('crm/deals/{deal}', [CRMDealController::class, 'destroy'])->name('crm.deals.destroy');
+        Route::post('crm/activities', [CRMActivityController::class, 'store'])->name('crm.activities.store');
+        Route::put('crm/activities/{activity}', [CRMActivityController::class, 'update'])->name('crm.activities.update');
+        Route::delete('crm/activities/{activity}', [CRMActivityController::class, 'destroy'])->name('crm.activities.destroy');
+        Route::post('crm/sequences', [CRMSequenceController::class, 'store'])->name('crm.sequences.store');
+        Route::post('crm/sequences/enroll', [CRMSequenceController::class, 'enroll'])->name('crm.sequences.enroll');
+        Route::post('crm/whatsapp/send', [CRMWhatsAppChatController::class, 'send'])->name('crm.whatsapp.send');
+        Route::post('crm/whatsapp/lead', [CRMWhatsAppChatController::class, 'createLead'])->name('crm.whatsapp.lead');
+    });
 });

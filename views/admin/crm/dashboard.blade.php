@@ -3,7 +3,7 @@
 @section('title', 'CRM - Dashboard')
 
 @push('styles')
-<link rel="stylesheet" href="{{ \App\Support\Branding::assetUrl('css/crm-dashboard.css') }}?v=email-format-1">
+<link rel="stylesheet" href="{{ \App\Support\Branding::assetUrl('css/crm-dashboard.css') }}?v=fase0-crm-1">
 @endpush
 
 @section('content')
@@ -12,10 +12,12 @@
     $closedDeals = $deals->whereIn('stage', ['won', 'lost']);
     $sortedDeals = $openDeals->sortByDesc('amount')->concat($closedDeals->sortByDesc('updated_at'));
     $stageOrder = [
-        'prospecting' => ['Prospección', 'crm-badge--prospecting'],
-        'qualified' => ['Calificación', 'crm-badge--qualified'],
+        'prospecting' => ['Nuevo', 'crm-badge--prospecting'],
+        'qualified' => ['Calificado', 'crm-badge--qualified'],
         'proposal' => ['Propuesta', 'crm-badge--proposal'],
         'negotiation' => ['Negociación', 'crm-badge--negotiation'],
+        'won' => ['Ganado', 'crm-badge--won'],
+        'lost' => ['Perdido', 'crm-badge--lost'],
     ];
     $today = now()->startOfDay();
     $typeIcons = ['email' => 'bi-envelope', 'meeting' => 'bi-camera-video', 'call' => 'bi-telephone', 'task' => 'bi-check2-square'];
@@ -29,6 +31,26 @@
     $contactBulkUrl = route('admin.crm.contacts.store');
     $companyBulkUrl = route('admin.crm.companies.store');
     $activeTab = request()->has('companies_page') ? 'empresas' : 'contactos';
+    if (request()->has('emails_page') || request()->filled('mail') || request('tab') === 'correos') {
+        $activeTab = 'correos';
+    }
+    if (request('tab') === 'whatsapp') {
+        $activeTab = 'whatsapp';
+    }
+    if (request('tab') === 'secuencias') {
+        $activeTab = 'secuencias';
+    }
+    $emailStats = $emailStats ?? [];
+    $whatsappStats = $whatsappStats ?? [];
+    $whatsappThreads = $whatsappThreads ?? collect();
+    $outboundEmails = $outboundEmails ?? collect();
+    $mailFilter = $mailFilter ?? '';
+    $sequences = $sequences ?? collect();
+    $emailTemplates = $emailTemplates ?? collect();
+    $topContent = $topContent ?? collect();
+    $whatsappTemplates = $whatsappTemplates ?? [];
+    $crmCanWrite = $crmCanWrite ?? true;
+    $crmRole = $crmRole ?? 'admin';
     $hasContactFilters = trim((string) $search) !== '' || trim((string) $stageFilter) !== '';
     $fmtDate = fn ($value) => $value ? \Carbon\Carbon::parse($value)->format('d/m/Y') : '—';
     $campaignsUrl = \Illuminate\Support\Facades\Route::has('admin.crm.campaigns.index') ? route('admin.crm.campaigns.index') : url('/admin/crm/campaigns');
@@ -40,13 +62,26 @@
      data-deal-store="{{ route('admin.crm.deals.store') }}"
      data-activity-store="{{ route('admin.crm.activities.store') }}"
      data-import-store="{{ route('admin.crm.import.store') }}"
+     data-import-preview="{{ route('admin.crm.contacts.import.preview') }}"
+     data-import-commit="{{ route('admin.crm.contacts.import.commit') }}"
      data-contact-bulk-destroy="{{ $contactBulkUrl }}"
      data-company-bulk-destroy="{{ $companyBulkUrl }}"
      data-contacts-total="{{ $contacts->total() }}"
      data-companies-total="{{ $companies->total() }}"
      data-contacts-q="{{ $search }}"
      data-contacts-stage="{{ $stageFilter }}"
-     data-email-media="{{ route('admin.crm.email.media') }}">
+     data-email-media="{{ route('admin.crm.email.media') }}"
+     data-email-templates="{{ route('admin.crm.email.templates.index') }}"
+     data-email-template-preview="{{ route('admin.crm.email.templates.preview') }}"
+     data-bulk-stage="{{ route('admin.crm.contacts.bulk-stage') }}"
+     data-bulk-export="{{ route('admin.crm.contacts.export') }}"
+     data-sequence-store="{{ route('admin.crm.sequences.store') }}"
+     data-sequence-enroll="{{ route('admin.crm.sequences.enroll') }}"
+     data-whatsapp-thread="{{ route('admin.crm.whatsapp.thread') }}"
+     data-whatsapp-send="{{ route('admin.crm.whatsapp.send') }}"
+     data-whatsapp-lead="{{ route('admin.crm.whatsapp.lead') }}"
+     data-content-library="{{ route('admin.crm.content.library') }}"
+     data-crm-can-write="{{ $crmCanWrite ? '1' : '0' }}">
 
     <div class="crm-topbar">
         <div>
@@ -55,9 +90,11 @@
             <p class="crm-hero-sub">Hola, {{ auth()->user()->name }}. Contactos, empresas, oportunidades y actividades en un solo panel.</p>
         </div>
         <div class="crm-topbar-actions">
+            @if($crmRole === 'admin')
             <a href="{{ $campaignsUrl }}" class="btn btn-dark">
                 <i class="bi bi-megaphone"></i> Campañas email
             </a>
+            @endif
         </div>
     </div>
 
@@ -104,7 +141,39 @@
                 <div class="crm-stat-meta {{ $overdueCount ? 'text-danger' : '' }}">{{ $overdueCount ? $overdueCount . ' vencidas' : 'Sin vencidas' }}</div>
             </div>
         </div>
+        <div class="crm-stat-card">
+            <div class="crm-stat-icon"><i class="bi bi-envelope-open"></i></div>
+            <div>
+                <div class="crm-stat-value">{{ $stats['emails_opened'] ?? 0 }}</div>
+                <div class="crm-stat-label">Correos abiertos</div>
+                <div class="crm-stat-meta">{{ $stats['emails_clicked'] ?? 0 }} con clic · {{ $stats['emails_sent'] ?? 0 }} enviados</div>
+            </div>
+        </div>
+        <div class="crm-stat-card">
+            <div class="crm-stat-icon"><i class="bi bi-whatsapp"></i></div>
+            <div>
+                <div class="crm-stat-value">{{ $stats['whatsapp_contacts'] ?? 0 }}</div>
+                <div class="crm-stat-label">WhatsApp</div>
+                <div class="crm-stat-meta">{{ $stats['whatsapp_inbound'] ?? 0 }} mensajes recibidos</div>
+            </div>
+        </div>
     </div>
+
+    @if($topContent->isNotEmpty())
+    <div class="crm-panel mb-3">
+        <div class="crm-toolbar">
+            <div>
+                <h2 class="crm-panel-title">Top 5 contenidos en prospectos calificados</h2>
+                <p class="crm-panel-sub">Clics de contactos calificados o clientes en blogs, proyectos y base de conocimiento.</p>
+            </div>
+        </div>
+        <ol class="crm-top-content">
+            @foreach($topContent as $item)
+            <li><strong>{{ $item['title'] }}</strong> <span class="text-muted">{{ $item['type'] }} · {{ $item['clicks'] }} clics</span></li>
+            @endforeach
+        </ol>
+    </div>
+    @endif
 
     <ul class="nav crm-tabs" id="crmTabs" role="tablist">
         <li class="nav-item" role="presentation">
@@ -125,6 +194,21 @@
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="crmTabBtnActividades" data-bs-toggle="tab" data-bs-target="#crmTabActividades" data-crm-tab="actividades" type="button" role="tab">
                 <i class="bi bi-calendar-check"></i> Actividades <span class="crm-tab-count" id="crmTabCountActivities">{{ $pendingActivities->count() }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {{ $activeTab === 'correos' ? 'active' : '' }}" id="crmTabBtnCorreos" data-bs-toggle="tab" data-bs-target="#crmTabCorreos" data-crm-tab="correos" type="button" role="tab">
+                <i class="bi bi-envelope-open"></i> Correos <span class="crm-tab-count">{{ $stats['emails_sent'] ?? 0 }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {{ $activeTab === 'whatsapp' ? 'active' : '' }}" id="crmTabBtnWhatsapp" data-bs-toggle="tab" data-bs-target="#crmTabWhatsapp" data-crm-tab="whatsapp" type="button" role="tab">
+                <i class="bi bi-whatsapp"></i> WhatsApp <span class="crm-tab-count {{ ($stats['whatsapp_inbound'] ?? 0) > 0 ? 'crm-tab-count--alert' : '' }}">{{ $stats['whatsapp_contacts'] ?? 0 }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {{ $activeTab === 'secuencias' ? 'active' : '' }}" id="crmTabBtnSecuencias" data-bs-toggle="tab" data-bs-target="#crmTabSecuencias" data-crm-tab="secuencias" type="button" role="tab">
+                <i class="bi bi-diagram-3"></i> Secuencias <span class="crm-tab-count">{{ $sequences->count() }}</span>
             </button>
         </li>
         @if($recentReplies->isNotEmpty())
@@ -162,12 +246,14 @@
                         @endif
                     </form>
                     <div class="crm-toolbar-actions">
+                        @if($crmCanWrite)
                         <button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="modal" data-bs-target="#crmImportModal">
                             <i class="bi bi-upload"></i> Importar CSV
                         </button>
                         <button type="button" class="btn btn-dark btn-sm" data-crm-open="contact">
                             <i class="bi bi-plus-lg"></i> Nuevo contacto
                         </button>
+                        @endif
                     </div>
                 </div>
 
@@ -186,9 +272,31 @@
                             </button>
                             <span class="small text-muted d-none" id="crmContactsMatchingNote">Todos los contactos de esta búsqueda están seleccionados.</span>
                         </div>
-                        <button type="submit" class="btn btn-sm btn-outline-danger" id="crmDeleteSelectedContacts">
-                            Eliminar seleccionados
-                        </button>
+                        @if($crmCanWrite)
+                        <div class="crm-bulk-actions">
+                            <select class="form-select form-select-sm" id="crmBulkStage" aria-label="Cambiar estado">
+                                <option value="">Cambiar estado</option>
+                                <option value="lead">Nuevo</option>
+                                <option value="mql">Contactado</option>
+                                <option value="sql">Calificado</option>
+                                <option value="customer">Cliente</option>
+                            </select>
+                            <button type="button" class="btn btn-sm btn-outline-dark" id="crmBulkStageApply">Aplicar estado</button>
+                            <select class="form-select form-select-sm" id="crmBulkSequence" aria-label="Inscribir en secuencia">
+                                <option value="">Inscribir en secuencia</option>
+                                @foreach($sequences as $sequence)
+                                <option value="{{ $sequence->id }}">{{ $sequence->name }}</option>
+                                @endforeach
+                            </select>
+                            <button type="button" class="btn btn-sm btn-outline-dark" id="crmBulkSequenceApply">Inscribir</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark" id="crmBulkExport">Exportar CSV</button>
+                            <button type="submit" class="btn btn-sm btn-outline-danger" id="crmDeleteSelectedContacts">
+                                Eliminar seleccionados
+                            </button>
+                        </div>
+                        @else
+                        <button type="button" class="btn btn-sm btn-outline-dark" id="crmBulkExport">Exportar CSV</button>
+                        @endif
                     </div>
 
                     <div class="table-responsive crm-table-wrap">
@@ -212,6 +320,8 @@
                                 @php
                                     $c = \App\Support\CrmPresenter::contact($contact);
                                     $cs = $campaignStats[$contact->id] ?? null;
+                                    $es = $emailStats[$contact->id] ?? null;
+                                    $ws = $whatsappStats[$contact->id] ?? null;
                                 @endphp
                                 <tr data-crm-contact-row="{{ $contact->id }}">
                                     <td class="crm-select-col">
@@ -220,6 +330,8 @@
                                     <td class="crm-cell-primary">
                                         <div class="crm-cell-title">{{ $c['full_name'] }}</div>
                                         @if($c['job_title'])<div class="crm-cell-sub">{{ $c['job_title'] }}</div>@endif
+                                        @if(!empty($c['is_test']))<div class="crm-cell-sub">Prueba</div>@endif
+                                        @if(($c['email_status'] ?? 'valid') !== 'valid')<div class="crm-cell-sub">{{ $c['email_status'] }}</div>@endif
                                     </td>
                                     <td class="crm-cell-truncate" title="{{ $c['company'] }}">{{ $c['company'] ?: '—' }}</td>
                                     <td><span class="crm-badge {{ $c['stage_class'] }}">{{ $c['stage_label'] }}</span></td>
@@ -228,6 +340,13 @@
                                     </td>
                                     <td class="crm-nowrap">
                                         @if($c['phone'])<a href="tel:{{ preg_replace('/\s+/', '', $c['phone']) }}" class="crm-link">{{ $c['phone'] }}</a>@else <span class="text-muted">—</span> @endif
+                                        @if($ws && $ws['inbound'] > 0)
+                                        <div>
+                                            <button type="button" class="crm-whatsapp-pill" data-crm-whatsapp data-crm-whatsapp-url="{{ route('admin.crm.contacts.whatsapp', $contact) }}" data-crm-whatsapp-name="{{ $c['full_name'] }}" title="{{ $ws['last_body'] }}">
+                                                <i class="bi bi-whatsapp"></i> {{ $ws['inbound'] }}
+                                            </button>
+                                        </div>
+                                        @endif
                                     </td>
                                     <td class="crm-nowrap" data-crm-campaign-cell>
                                         @if($cs && $cs['total'] > 0)
@@ -241,14 +360,25 @@
                                         @else
                                         <span class="text-muted">—</span>
                                         @endif
+                                        @if($es && $es['sent'] > 0)
+                                        <div class="crm-email-track">
+                                            @if($es['opened'] > 0)<span class="crm-campaign-pill-meta crm-campaign-pill-meta--open" title="{{ $es['opened'] }} correos abiertos"><i class="bi bi-envelope-open"></i> {{ $es['opened'] }}</span>@endif
+                                            @if($es['clicked'] > 0)<span class="crm-campaign-pill-meta crm-campaign-pill-meta--click" title="{{ $es['clicked'] }} correos con clic"><i class="bi bi-cursor"></i> {{ $es['clicked'] }}</span>@endif
+                                            @if($es['opened'] === 0 && $es['clicked'] === 0)<span class="small text-muted">{{ $es['sent'] }} enviados</span>@endif
+                                        </div>
+                                        @endif
                                     </td>
                                     <td class="text-end">
                                         <div class="crm-actions">
-                                            @if($c['send_email_url'])
-                                            <button type="button" class="crm-icon-btn" title="Enviar correo" aria-label="Enviar correo a {{ $c['full_name'] }}" data-crm-email data-crm-email-url="{{ $c['send_email_url'] }}" data-crm-email-to="{{ $c['email'] }}" data-crm-email-name="{{ $c['full_name'] }}"><i class="bi bi-envelope"></i></button>
+                                            @if($crmCanWrite && $c['send_email_url'])
+                                            <button type="button" class="crm-icon-btn" title="Enviar correo" aria-label="Enviar correo a {{ $c['full_name'] }}" data-crm-email data-crm-email-url="{{ $c['send_email_url'] }}" data-crm-email-context="{{ route('admin.crm.contacts.email.context', $contact) }}" data-crm-email-to="{{ $c['email'] }}" data-crm-email-name="{{ $c['full_name'] }}" data-crm-email-company="{{ $c['company'] }}"><i class="bi bi-envelope"></i></button>
                                             @endif
+                                            <button type="button" class="crm-icon-btn" title="Historial" aria-label="Historial de {{ $c['full_name'] }}" data-crm-timeline data-crm-timeline-url="{{ $c['timeline_url'] }}" data-crm-timeline-name="{{ $c['full_name'] }}"><i class="bi bi-clock-history"></i></button>
+                                            @if($crmCanWrite)
+                                            <button type="button" class="crm-icon-btn" title="Compartir contenido" aria-label="Compartir contenido con {{ $c['full_name'] }}" data-crm-share data-crm-share-url="{{ route('admin.crm.contacts.share', $contact) }}" data-crm-share-name="{{ $c['full_name'] }}"><i class="bi bi-share"></i></button>
                                             <button type="button" class="crm-icon-btn" title="Editar" aria-label="Editar {{ $c['full_name'] }}" data-crm-edit="contact" data-crm-payload='@json($c)'><i class="bi bi-pencil"></i></button>
                                             <button type="button" class="crm-icon-btn crm-icon-btn--danger" title="Eliminar" aria-label="Eliminar {{ $c['full_name'] }}" data-crm-delete="contact" data-crm-url="{{ $c['destroy_url'] }}" data-crm-id="{{ $contact->id }}"><i class="bi bi-trash"></i></button>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>
@@ -348,6 +478,7 @@
                                     <td class="crm-nowrap">{{ $co['phone'] ?: '—' }}</td>
                                     <td class="text-end">
                                         <div class="crm-actions">
+                                            <button type="button" class="crm-icon-btn" title="Historial" aria-label="Historial de {{ $co['name'] }}" data-crm-timeline data-crm-timeline-url="{{ $co['timeline_url'] }}" data-crm-timeline-name="{{ $co['name'] }}"><i class="bi bi-clock-history"></i></button>
                                             <button type="button" class="crm-icon-btn" title="Editar" aria-label="Editar {{ $co['name'] }}" data-crm-edit="company" data-crm-payload='@json($co)'><i class="bi bi-pencil"></i></button>
                                             <button type="button" class="crm-icon-btn crm-icon-btn--danger" title="Eliminar" aria-label="Eliminar {{ $co['name'] }}" data-crm-delete="company" data-crm-url="{{ $co['destroy_url'] }}" data-crm-id="{{ $company->id }}"><i class="bi bi-trash"></i></button>
                                         </div>
@@ -379,7 +510,7 @@
                 <div class="crm-toolbar">
                     <div>
                         <h2 class="crm-panel-title">Oportunidades</h2>
-                        <p class="crm-panel-sub">Abiertas primero, de mayor a menor monto. Ganadas y perdidas al final.</p>
+                        <p class="crm-panel-sub">Arrastra las tarjetas entre etapas. Si marcas Perdido, indica el motivo.</p>
                     </div>
                     <div class="crm-toolbar-actions">
                         <button type="button" class="btn btn-dark btn-sm" data-crm-open="deal">
@@ -388,22 +519,30 @@
                     </div>
                 </div>
 
-                <div class="crm-stage-chips">
+                <div class="crm-kanban" id="crmKanban">
                     @foreach($stageOrder as $stageKey => [$stageLabel, $stageClass])
-                    @php $group = $openDeals->where('stage', $stageKey); @endphp
-                    <div class="crm-stage-chip">
-                        <span class="crm-badge {{ $stageClass }}">{{ $stageLabel }}</span>
-                        <span class="crm-stage-chip-count">{{ $group->count() }}</span>
-                        <span class="crm-stage-chip-amount">USD {{ number_format($group->sum('amount'), 0) }}</span>
-                    </div>
+                    @php $group = $deals->where('stage', $stageKey)->sortBy('sort_order'); @endphp
+                    <section class="crm-kanban-col" data-crm-kanban-stage="{{ $stageKey }}">
+                        <header class="crm-kanban-head">
+                            <span class="crm-badge {{ $stageClass }}">{{ $stageLabel }}</span>
+                            <span class="crm-kanban-count">{{ $group->count() }}</span>
+                        </header>
+                        <div class="crm-kanban-list" data-crm-kanban-list="{{ $stageKey }}">
+                            @foreach($group as $deal)
+                            @php $d = \App\Support\CrmPresenter::deal($deal); @endphp
+                            <article class="crm-kanban-card" draggable="true" data-crm-deal-id="{{ $deal->id }}" data-crm-stage-url="{{ $d['stage_url'] }}" data-crm-payload='@json($d)'>
+                                <div class="crm-kanban-title">{{ $d['title'] }}</div>
+                                <div class="crm-kanban-meta">{{ $d['company'] ?: 'Sin empresa' }}</div>
+                                <div class="crm-kanban-amount">{{ $d['currency'] }} {{ number_format($d['amount'], 0) }}</div>
+                                <div class="crm-kanban-actions">
+                                    <button type="button" class="crm-icon-btn" title="Editar" data-crm-edit="deal" data-crm-payload='@json($d)'><i class="bi bi-pencil"></i></button>
+                                    <button type="button" class="crm-icon-btn" title="Cotización" data-crm-quote data-crm-deal-id="{{ $deal->id }}" data-crm-deal-title="{{ $d['title'] }}" data-crm-deal-amount="{{ $d['amount'] }}" data-crm-quotes-url="{{ $d['quotes_url'] }}" data-crm-quotes-store="{{ $d['quotes_store_url'] }}" data-crm-currency="{{ $d['currency'] }}"><i class="bi bi-receipt"></i></button>
+                                </div>
+                            </article>
+                            @endforeach
+                        </div>
+                    </section>
                     @endforeach
-                </div>
-
-                <div class="crm-segmented" role="group" aria-label="Filtrar oportunidades" data-crm-filter-group="deals">
-                    <button type="button" class="active" data-crm-filter="open">Abiertas <span>{{ $openDeals->count() }}</span></button>
-                    <button type="button" data-crm-filter="won">Ganadas <span>{{ $deals->where('stage', 'won')->count() }}</span></button>
-                    <button type="button" data-crm-filter="lost">Perdidas <span>{{ $deals->where('stage', 'lost')->count() }}</span></button>
-                    <button type="button" data-crm-filter="all">Todas <span>{{ $deals->count() }}</span></button>
                 </div>
 
                 <div class="table-responsive crm-table-wrap">
@@ -434,20 +573,21 @@
                                 </td>
                                 <td class="crm-cell-truncate" title="{{ $d['company'] }}">{{ $d['company'] ?: '—' }}</td>
                                 <td><span class="crm-badge {{ $d['stage_class'] }}">{{ $d['stage_label'] }}</span></td>
-                                <td class="crm-num">USD {{ number_format($d['amount'], 0) }}</td>
+                                <td class="crm-num">{{ $d['currency'] }} {{ number_format($d['amount'], 0) }}</td>
                                 <td>
                                     <div class="crm-prob">
                                         <div class="crm-progress"><div class="crm-progress-bar" style="width: {{ $d['probability'] }}%"></div></div>
                                         <span>{{ $d['probability'] }}%</span>
                                     </div>
                                 </td>
-                                <td class="crm-num">USD {{ number_format($d['weighted'], 0) }}</td>
+                                <td class="crm-num">{{ $d['currency'] }} {{ number_format($d['weighted'], 0) }}</td>
                                 <td class="crm-nowrap {{ $closeOverdue ? 'crm-date--overdue' : '' }}">
                                     {{ $fmtDate($d['expected_close_date']) }}
                                     @if($closeOverdue)<span class="crm-date-flag">Vencida</span>@endif
                                 </td>
                                 <td class="text-end">
                                     <div class="crm-actions">
+                                        <button type="button" class="crm-icon-btn" title="Cotización" data-crm-quote data-crm-deal-id="{{ $deal->id }}" data-crm-deal-title="{{ $d['title'] }}" data-crm-deal-amount="{{ $d['amount'] }}" data-crm-quotes-url="{{ $d['quotes_url'] }}" data-crm-quotes-store="{{ $d['quotes_store_url'] }}" data-crm-currency="{{ $d['currency'] }}"><i class="bi bi-receipt"></i></button>
                                         <button type="button" class="crm-icon-btn" title="Editar" aria-label="Editar {{ $d['title'] }}" data-crm-edit="deal" data-crm-payload='@json($d)'><i class="bi bi-pencil"></i></button>
                                         <button type="button" class="crm-icon-btn crm-icon-btn--danger" title="Eliminar" aria-label="Eliminar {{ $d['title'] }}" data-crm-delete="deal" data-crm-url="{{ $d['destroy_url'] }}" data-crm-id="{{ $deal->id }}"><i class="bi bi-trash"></i></button>
                                     </div>
@@ -555,6 +695,226 @@
             </div>
         </div>
 
+        {{-- Correos enviados: aperturas y clics --}}
+        <div class="tab-pane fade {{ $activeTab === 'correos' ? 'show active' : '' }}" id="crmTabCorreos" role="tabpanel">
+            <div class="crm-panel">
+                <div class="crm-toolbar">
+                    <div>
+                        <h2 class="crm-panel-title">Seguimiento de correos</h2>
+                        <p class="crm-panel-sub">Quién abrió el correo y quién hizo clic en un enlace.</p>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{{ route('admin.crm.dashboard', ['tab' => 'correos']) }}" class="btn btn-sm {{ $mailFilter === '' ? 'btn-dark' : 'btn-outline-dark' }}">Todos</a>
+                        <a href="{{ route('admin.crm.dashboard', ['tab' => 'correos', 'mail' => 'opened']) }}" class="btn btn-sm {{ $mailFilter === 'opened' ? 'btn-dark' : 'btn-outline-dark' }}">Abiertos</a>
+                        <a href="{{ route('admin.crm.dashboard', ['tab' => 'correos', 'mail' => 'clicked']) }}" class="btn btn-sm {{ $mailFilter === 'clicked' ? 'btn-dark' : 'btn-outline-dark' }}">Con clic</a>
+                        <a href="{{ route('admin.crm.dashboard', ['tab' => 'correos', 'mail' => 'pending']) }}" class="btn btn-sm {{ $mailFilter === 'pending' ? 'btn-dark' : 'btn-outline-dark' }}">Sin abrir</a>
+                    </div>
+                </div>
+                <div class="table-responsive crm-table-wrap">
+                    <table class="table crm-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Contacto</th>
+                                <th>Empresa</th>
+                                <th>Asunto</th>
+                                <th>Enviado</th>
+                                <th>Abierto</th>
+                                <th>Clic</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($outboundEmails as $mail)
+                            <tr>
+                                <td class="crm-cell-primary">
+                                    <div class="crm-cell-title">{{ $mail->contact?->full_name ?? $mail->to_email }}</div>
+                                    <div class="crm-cell-sub">{{ $mail->to_email }}</div>
+                                </td>
+                                <td class="crm-cell-truncate">{{ $mail->contact?->company?->name ?: '—' }}</td>
+                                <td class="crm-cell-truncate" title="{{ $mail->subject }}">{{ $mail->subject }}</td>
+                                <td class="crm-nowrap">{{ $mail->sent_at?->format('d/m/Y H:i') ?? '—' }}</td>
+                                <td class="crm-nowrap">
+                                    @if($mail->opened_at)
+                                        <span class="text-success"><i class="bi bi-envelope-open"></i> {{ $mail->open_count }}</span>
+                                        <div class="small text-muted">{{ $mail->opened_at->format('d/m/Y H:i') }}</div>
+                                    @else
+                                        <span class="text-muted">No</span>
+                                    @endif
+                                </td>
+                                <td class="crm-nowrap">
+                                    @if($mail->clicked_at)
+                                        <span class="text-primary"><i class="bi bi-cursor"></i> {{ $mail->click_count }}</span>
+                                        <div class="small text-muted">{{ $mail->clicked_at->format('d/m/Y H:i') }}</div>
+                                        @if($mail->last_clicked_url)<div class="small text-muted crm-cell-truncate" title="{{ $mail->last_clicked_url }}">{{ $mail->last_clicked_url }}</div>@endif
+                                    @else
+                                        <span class="text-muted">No</span>
+                                    @endif
+                                </td>
+                            </tr>
+                            @empty
+                            <tr>
+                                <td colspan="6" class="crm-empty">Todavía no hay correos enviados con seguimiento.</td>
+                            </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                @if(method_exists($outboundEmails, 'links'))
+                <div class="p-3">{{ $outboundEmails->links() }}</div>
+                @endif
+            </div>
+        </div>
+
+        {{-- WhatsApp corporativo --}}
+        <div class="tab-pane fade {{ $activeTab === 'whatsapp' ? 'show active' : '' }}" id="crmTabWhatsapp" role="tabpanel">
+            <div class="crm-panel">
+                <div class="crm-toolbar">
+                    <div>
+                        <h2 class="crm-panel-title">WhatsApp corporativo</h2>
+                        <p class="crm-panel-sub">Conversaciones bidireccionales. Los números sin contacto quedan en la bandeja de no identificados.</p>
+                    </div>
+                </div>
+                <div class="crm-wa-chat">
+                    <div class="crm-wa-list" id="crmWaList">
+                        @forelse($whatsappThreads as $thread)
+                        <button type="button" class="crm-wa-item" data-crm-wa-thread data-phone="{{ $thread['phone'] }}" data-contact-id="{{ $thread['contact_id'] }}" data-name="{{ $thread['contact_name'] ?: 'Sin identificar' }}">
+                            <strong>{{ $thread['contact_name'] ?: 'Sin identificar' }}</strong>
+                            <span>{{ $thread['phone'] }}</span>
+                            <small>{{ $thread['last_body'] ?: '—' }}</small>
+                        </button>
+                        @empty
+                        <div class="crm-empty">Todavía no hay mensajes de WhatsApp registrados.</div>
+                        @endforelse
+                    </div>
+                    <div class="crm-wa-thread">
+                        <div class="crm-wa-thread-head">
+                            <div>
+                                <strong id="crmWaThreadName">Selecciona una conversación</strong>
+                                <div class="small text-muted" id="crmWaThreadPhone"></div>
+                            </div>
+                            @if($crmCanWrite)
+                            <button type="button" class="btn btn-sm btn-outline-dark d-none" id="crmWaCreateLead">Crear lead</button>
+                            @endif
+                        </div>
+                        <div class="crm-whatsapp-thread" id="crmWaThreadBody">
+                            <div class="text-muted">Elige un chat a la izquierda.</div>
+                        </div>
+                        @if($crmCanWrite)
+                        <form class="crm-wa-compose" id="crmWaCompose">
+                            <select class="form-select form-select-sm" id="crmWaTemplate" aria-label="Plantilla aprobada">
+                                <option value="">Mensaje libre</option>
+                                @foreach($whatsappTemplates as $templateName)
+                                <option value="{{ $templateName }}">{{ $templateName }}</option>
+                                @endforeach
+                            </select>
+                            <input type="text" class="form-control form-control-sm" id="crmWaTemplateCustom" placeholder="O escribe el nombre de una plantilla aprobada">
+                            <textarea class="form-control" id="crmWaBody" rows="2" placeholder="Escribe un mensaje"></textarea>
+                            <button type="submit" class="btn btn-dark btn-sm">Enviar</button>
+                        </form>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Secuencias --}}
+        <div class="tab-pane fade {{ $activeTab === 'secuencias' ? 'show active' : '' }}" id="crmTabSecuencias" role="tabpanel">
+            <div class="crm-panel">
+                <div class="crm-toolbar">
+                    <div>
+                        <h2 class="crm-panel-title">Secuencias automáticas</h2>
+                        <p class="crm-panel-sub">Drip de correos con espera, condición de apertura y salida por respuesta o clic.</p>
+                    </div>
+                </div>
+                @if($crmCanWrite)
+                <form class="crm-sequence-form" id="crmSequenceForm">
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <input type="text" class="form-control" name="name" placeholder="Nombre de la secuencia" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-check"><input class="form-check-input" type="checkbox" name="exit_on_reply" value="1" checked> Salir si responde</label>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-check"><input class="form-check-input" type="checkbox" name="exit_on_click" value="1"> Salir si hace clic</label>
+                        </div>
+                    </div>
+                    <div class="row g-2 mt-1">
+                        <div class="col-md-4">
+                            <select class="form-select" name="steps[0][template_id]" required>
+                                <option value="">Plantilla del paso 1</option>
+                                @foreach($emailTemplates as $template)
+                                <option value="{{ $template->id }}">{{ $template->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <input type="number" class="form-control" name="steps[0][delay_hours]" min="0" value="0" placeholder="Horas de espera">
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select" name="steps[0][condition]">
+                                <option value="always">Siempre</option>
+                                <option value="if_not_opened">Si no abrió</option>
+                                <option value="if_opened_no_click">Si abrió y no hizo clic</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-dark w-100">Crear</button>
+                        </div>
+                    </div>
+                    <div class="row g-2 mt-1">
+                        <div class="col-md-4">
+                            <select class="form-select" name="steps[1][template_id]">
+                                <option value="">Plantilla del paso 2 (opcional)</option>
+                                @foreach($emailTemplates as $template)
+                                <option value="{{ $template->id }}">{{ $template->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <input type="number" class="form-control" name="steps[1][delay_hours]" min="0" value="48" placeholder="Horas de espera">
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select" name="steps[1][condition]">
+                                <option value="always">Siempre</option>
+                                <option value="if_not_opened">Si no abrió</option>
+                                <option value="if_opened_no_click">Si abrió y no hizo clic</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+                @endif
+                <div class="table-responsive crm-table-wrap mt-3">
+                    <table class="table crm-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Secuencia</th>
+                                <th>Pasos</th>
+                                <th>Inscritos</th>
+                                <th>Salida</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($sequences as $sequence)
+                            <tr>
+                                <td class="crm-cell-title">{{ $sequence->name }}</td>
+                                <td>{{ $sequence->steps->count() }}</td>
+                                <td>{{ $sequence->enrollments_count }}</td>
+                                <td class="small text-muted">
+                                    {{ $sequence->exit_on_reply ? 'respuesta' : '' }}
+                                    {{ $sequence->exit_on_click ? 'clic' : '' }}
+                                </td>
+                            </tr>
+                            @empty
+                            <tr>
+                                <td colspan="4" class="crm-empty">Todavía no hay secuencias.</td>
+                            </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
         {{-- Respuestas recientes --}}
         @if($recentReplies->isNotEmpty())
         <div class="tab-pane fade" id="crmTabBandeja" role="tabpanel">
@@ -598,8 +958,8 @@
 @endsection
 
 @push('scripts')
-<script src="{{ \App\Support\Branding::assetUrl('js/crm-dashboard.js') }}?v=email-format-1" nonce="{{ $cspNonce ?? '' }}"></script>
-<script src="{{ \App\Support\Branding::alternateAssetUrl('js/crm-dashboard.js') }}?v=email-format-1" nonce="{{ $cspNonce ?? '' }}"></script>
+<script src="{{ \App\Support\Branding::assetUrl('js/crm-dashboard.js') }}?v=fase0-crm-1" nonce="{{ $cspNonce ?? '' }}"></script>
+<script src="{{ \App\Support\Branding::alternateAssetUrl('js/crm-dashboard.js') }}?v=fase0-crm-1" nonce="{{ $cspNonce ?? '' }}"></script>
 <script nonce="{{ $cspNonce ?? '' }}">
 (function () {
     var root = document.getElementById('crmDashboard');

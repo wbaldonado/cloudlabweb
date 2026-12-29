@@ -2,6 +2,12 @@
 
 namespace App\Providers;
 
+use App\Models\CRM\Company;
+use App\Models\CRM\Contact;
+use App\Models\CRM\Deal;
+use App\Observers\CompanyObserver;
+use App\Observers\ContactObserver;
+use App\Observers\DealObserver;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\ServiceProvider;
 
@@ -25,6 +31,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot()
     {
         Paginator::useBootstrapFive();
+
+        Contact::observe(ContactObserver::class);
+        Deal::observe(DealObserver::class);
+        Company::observe(CompanyObserver::class);
 
         if (session()->has('locale') && \App\Support\LocalizedUrl::isLocale(session('locale'))) {
             app()->setLocale(session('locale'));

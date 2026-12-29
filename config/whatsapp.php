@@ -16,6 +16,10 @@ return [
 
     'verify_token' => env('WHATSAPP_VERIFY_TOKEN', 'cloudlab-whatsapp-verify'),
 
+    'app_secret' => env('WHATSAPP_APP_SECRET'),
+
+    'templates' => array_values(array_filter(array_map('trim', explode(',', (string) env('WHATSAPP_TEMPLATES', ''))))),
+
     /** E.164 digits only, e.g. 573208156396 — used by the floating button */
     'number' => env('WHATSAPP_NUMBER', '573208156396'),
 

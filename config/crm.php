@@ -16,6 +16,10 @@ return [
 
     'company_address' => env('CRM_COMPANY_ADDRESS', 'Colombia'),
 
+    'mail_webhook_secret' => env('MAIL_WEBHOOK_SECRET'),
+
+    'usd_cop_rate' => (float) env('CRM_USD_COP_RATE', 4000),
+
     'imap' => [
         'enabled' => env('CRM_IMAP_ENABLED', false),
         'host' => env('CRM_IMAP_HOST', 'imap.hostinger.com'),

@@ -46,9 +46,32 @@
             @endforeach
         </select>
     </div>
+    <div class="col-md-6">
+        <label class="form-label">Origen</label>
+        <select name="lead_source" class="form-select">
+            <option value="">Sin origen</option>
+            <option value="referido">Referido</option>
+            <option value="linkedin">LinkedIn</option>
+            <option value="directorio">Directorio</option>
+            <option value="blog">Blog</option>
+            <option value="evento">Evento</option>
+            <option value="web">Web</option>
+            <option value="whatsapp">WhatsApp</option>
+        </select>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Detalle del origen</label>
+        <input type="text" name="source_detail" class="form-control" placeholder="Campaña, evento o persona">
+    </div>
     <div class="col-12">
         <label class="form-label">Notas</label>
         <textarea name="notes" class="form-control" rows="3"></textarea>
+    </div>
+    <div class="col-12">
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" value="1" id="crmContactIsTest" name="is_test">
+            <label class="form-check-label" for="crmContactIsTest">Contacto de prueba (excluir de KPIs y campañas)</label>
+        </div>
     </div>
 </div>
 <div id="crmContactFormErrors" class="alert alert-danger mt-3 d-none"></div>

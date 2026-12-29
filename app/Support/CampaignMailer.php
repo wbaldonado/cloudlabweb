@@ -6,6 +6,7 @@ use App\Models\CRM\Campaign;
 use App\Models\CRM\CampaignEvent;
 use App\Models\CRM\CampaignRecipient;
 use App\Models\CRM\EmailUnsubscribe;
+use App\Services\TimelineLogger;
 use Illuminate\Support\Str;
 
 class CampaignMailer
@@ -14,9 +15,9 @@ class CampaignMailer
     {
         $html = (string) $campaign->html_body;
         $first = explode(' ', trim((string) $recipient->name))[0] ?: 'hola';
-        $unsub = route('crm.track.unsubscribe', $recipient->token);
-        $ctaUrl = $campaign->cta_url ?: url('/contact');
-        $ctaLabel = $campaign->cta_label ?: 'Contáctanos';
+        $unsub = self::unsubscribeUrl($recipient);
+        $ctaUrl = $campaign->cta_url ?: self::defaultCtaUrl();
+        $ctaLabel = $campaign->cta_label ?: 'Consulta gratuita';
 
         $trackedCta = route('crm.track.click', [
             'token' => $recipient->token,
@@ -81,10 +82,10 @@ class CampaignMailer
     {
         $text = trim((string) ($campaign->text_body ?: strip_tags($campaign->html_body)));
         $first = explode(' ', trim((string) $recipient->name))[0] ?: 'hola';
-        $unsub = route('crm.track.unsubscribe', $recipient->token);
+        $unsub = self::unsubscribeUrl($recipient);
         $ctaUrl = route('crm.track.click', [
             'token' => $recipient->token,
-            'u' => self::encodeUrl($campaign->cta_url ?: url('/contact')),
+            'u' => self::encodeUrl($campaign->cta_url ?: self::defaultCtaUrl()),
         ]);
 
         $text = strtr($text, [
@@ -93,7 +94,7 @@ class CampaignMailer
             '{{email}}' => $recipient->email,
             '{{unsubscribe_url}}' => $unsub,
             '{{cta_url}}' => $ctaUrl,
-            '{{cta_label}}' => $campaign->cta_label ?: 'Contáctanos',
+            '{{cta_label}}' => $campaign->cta_label ?: 'Consulta gratuita',
         ]);
 
         $text .= "\n\n---\n"
@@ -110,8 +111,8 @@ class CampaignMailer
     public static function previewHtml(Campaign $campaign): string
     {
         $html = (string) $campaign->html_body;
-        $ctaUrl = $campaign->cta_url ?: url('/contact');
-        $ctaLabel = $campaign->cta_label ?: 'Contáctanos';
+        $ctaUrl = $campaign->cta_url ?: self::defaultCtaUrl();
+        $ctaLabel = $campaign->cta_label ?: 'Consulta gratuita';
 
         $html = strtr($html, [
             '{{name}}' => 'María García',
@@ -170,6 +171,11 @@ class CampaignMailer
             . '</head><body>' . $html . '</body></html>';
     }
 
+    public static function defaultCtaUrl(): string
+    {
+        return 'https://cloudlablatam.tech/es#contacto';
+    }
+
     public static function encodeUrl(string $url): string
     {
         return rtrim(strtr(base64_encode($url), '+/', '-_'), '=');
@@ -219,7 +225,7 @@ class CampaignMailer
      */
     protected static function campaignHosts(?Campaign $campaign): array
     {
-        $hosts = [];
+        $hosts = ['cloudlablatam.tech', 'www.cloudlablatam.tech', 'cloudlablatam.com', 'www.cloudlablatam.com', 'localhost', '127.0.0.1'];
         foreach ([config('app.url')] as $base) {
             $host = strtolower((string) parse_url((string) $base, PHP_URL_HOST));
             if ($host !== '') {
@@ -267,6 +273,18 @@ class CampaignMailer
         $campaign->increment('open_count');
         if ($isFirst) {
             $campaign->increment('unique_open_count');
+            $recipient->loadMissing('contact');
+            app(TimelineLogger::class)->forContact(
+                $recipient->contact,
+                'email_opened',
+                'Abrió la campaña: '.($campaign->subject ?? ''),
+                ['campaign_id' => $campaign->id, 'recipient_id' => $recipient->id]
+            );
+            if ($recipient->contact) {
+                app(\App\Services\LeadScoringService::class)->apply($recipient->contact, 'email_opened', [
+                    'campaign_id' => $campaign->id,
+                ]);
+            }
         }
     }
 
@@ -305,13 +323,47 @@ class CampaignMailer
         ]);
 
         $campaign->increment('click_count');
+        $recipient->loadMissing('contact');
         if ($isFirstClick) {
             $campaign->increment('unique_click_count');
+            app(TimelineLogger::class)->forContact(
+                $recipient->contact,
+                'email_clicked',
+                'Hizo clic en la campaña',
+                ['campaign_id' => $campaign->id, 'url' => $url, 'recipient_id' => $recipient->id]
+            );
         }
+        if ($recipient->contact) {
+            $scoring = app(\App\Services\LeadScoringService::class);
+            $event = $scoring->classifyClick($url);
+            if ($event) {
+                $scoring->apply($recipient->contact, $event, [
+                    'campaign_id' => $campaign->id,
+                    'url' => $url,
+                ]);
+            }
+            \App\Services\SequenceProcessor::exitForContact($recipient->contact->id, 'click');
+            $detected = \App\Support\ContentTracker::detectFromUrl($url);
+            if ($detected) {
+                \App\Support\ContentTracker::record($detected[0], (int) $detected[1], $recipient->contact->id, $campaign->id);
+            }
+        }
+    }
+
+    public static function unsubscribeUrl(CampaignRecipient $recipient): string
+    {
+        if ($recipient->contact_id) {
+            return \Illuminate\Support\Facades\URL::signedRoute('campaigns.unsubscribe', [
+                'contact' => $recipient->contact_id,
+            ]);
+        }
+
+        return route('crm.track.unsubscribe', $recipient->token);
     }
 
     public static function unsubscribe(CampaignRecipient $recipient, ?string $ip, ?string $ua): void
     {
+        EmailDeliverability::suppress((string) $recipient->email, 'unsubscribe', null, 'campaign_unsubscribe');
         EmailUnsubscribe::query()->firstOrCreate(
             ['email' => strtolower($recipient->email)],
             ['reason' => 'campaign_unsubscribe']

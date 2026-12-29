@@ -67,5 +67,6 @@ class Kernel extends HttpKernel
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'admin' => \App\Http\Middleware\AdminMiddleware::class,
         'admin.timeout' => \App\Http\Middleware\AdminSessionTimeout::class,
+        'crm.write' => \App\Http\Middleware\CrmWriteMiddleware::class,
     ];
 }

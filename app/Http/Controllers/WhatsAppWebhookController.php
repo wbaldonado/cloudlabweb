@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\WhatsApp\LeadConversation;
+use App\Support\WhatsApp\WhatsAppInbox;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
@@ -29,6 +30,10 @@ class WhatsAppWebhookController extends Controller
 
     public function handle(Request $request, LeadConversation $conversation): Response
     {
+        if (! $this->signatureIsValid($request)) {
+            return response('Forbidden', 403);
+        }
+
         $payload = $request->all();
 
         try {
@@ -41,12 +46,32 @@ class WhatsAppWebhookController extends Controller
                     }
 
                     $value = $change['value'] ?? [];
+                    foreach ($value['statuses'] ?? [] as $status) {
+                        WhatsAppInbox::updateStatus(
+                            isset($status['id']) ? (string) $status['id'] : null,
+                            (string) ($status['status'] ?? 'sent')
+                        );
+                    }
+
                     $messages = $value['messages'] ?? [];
 
                     foreach ($messages as $message) {
-                        if (($message['type'] ?? '') !== 'text') {
-                            $from = $message['from'] ?? null;
-                            if ($from) {
+                        $from = (string) ($message['from'] ?? '');
+                        $waMessageId = isset($message['id']) ? (string) $message['id'] : null;
+                        if ($waMessageId && \App\Models\CRM\WebhookEvent::alreadyProcessed('whatsapp', $waMessageId)) {
+                            continue;
+                        }
+                        $type = (string) ($message['type'] ?? 'text');
+
+                        if ($type !== 'text') {
+                            if ($from !== '') {
+                                WhatsAppInbox::recordInbound(
+                                    $from,
+                                    'Mensaje de WhatsApp ('.$type.')',
+                                    $waMessageId,
+                                    $type === 'template' ? 'template' : 'media'
+                                );
+                                \App\Models\CRM\WebhookEvent::remember('whatsapp', $waMessageId, $type);
                                 app(\App\Support\WhatsApp\WhatsAppClient::class)->sendText(
                                     $from,
                                     'Por ahora solo puedo leer mensajes de texto. Por favor escribe tu respuesta.'
@@ -56,14 +81,15 @@ class WhatsAppWebhookController extends Controller
                             continue;
                         }
 
-                        $from = (string) ($message['from'] ?? '');
                         $text = (string) ($message['text']['body'] ?? '');
 
                         if ($from === '' || $text === '') {
                             continue;
                         }
 
+                        WhatsAppInbox::recordInbound($from, $text, $waMessageId);
                         $conversation->handleIncoming($from, $text);
+                        \App\Models\CRM\WebhookEvent::remember('whatsapp', $waMessageId, 'message');
                     }
                 }
             }
@@ -74,7 +100,21 @@ class WhatsAppWebhookController extends Controller
             ]);
         }
 
-        // Always 200 so Meta does not retry aggressively
         return response('EVENT_RECEIVED', 200);
+    }
+
+    protected function signatureIsValid(Request $request): bool
+    {
+        $secret = (string) config('whatsapp.app_secret');
+        if ($secret === '') {
+            Log::warning('WhatsApp webhook rejected because WHATSAPP_APP_SECRET is empty');
+
+            return false;
+        }
+
+        $header = (string) $request->header('X-Hub-Signature-256', '');
+        $expected = 'sha256='.hash_hmac('sha256', $request->getContent(), $secret);
+
+        return $header !== '' && hash_equals($expected, $header);
     }
 }

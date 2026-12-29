@@ -18,7 +18,7 @@ class AdminSessionTimeout
      */
     public function handle(Request $request, Closure $next)
     {
-        if (Auth::check() && Auth::user()->is_admin) {
+        if (Auth::check() && \App\Support\CrmAccess::canAccess()) {
             $lastActivity = $request->session()->get('admin_last_activity');
             $nowTimestamp = now()->timestamp;
 

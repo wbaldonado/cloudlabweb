@@ -225,6 +225,8 @@ class LeadConversation
             ]);
         }
 
+        WhatsAppInbox::attachContact($contact);
+
         Activity::create([
             'title' => 'Lead WhatsApp: ' . Str::limit($request, 80, ''),
             'type' => 'call',

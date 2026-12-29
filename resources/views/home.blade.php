@@ -42,28 +42,35 @@
         <div class="container">
             <div class="cl-trust-grid">
                 <div class="cl-trust-item">
-                    <span class="cl-trust-icon" aria-hidden="true"><i class="bi bi-microsoft"></i></span>
+                    <span class="cl-trust-icon cl-trust-icon--microsoft" aria-hidden="true">
+                        <svg viewBox="0 0 23 23" focusable="false">
+                            <rect fill="#f25022" x="1" y="1" width="10" height="10"/>
+                            <rect fill="#7fba00" x="12" y="1" width="10" height="10"/>
+                            <rect fill="#00a4ef" x="1" y="12" width="10" height="10"/>
+                            <rect fill="#ffb900" x="12" y="12" width="10" height="10"/>
+                        </svg>
+                    </span>
                     <div>
                         <strong>{{ __('messages.landing.trust_stack_title') }}</strong>
                         <span>{{ __('messages.landing.trust_stack_text') }}</span>
                     </div>
                 </div>
                 <div class="cl-trust-item">
-                    <span class="cl-trust-icon" aria-hidden="true"><i class="bi bi-shield-check"></i></span>
+                    <span class="cl-trust-icon cl-trust-icon--privacy" aria-hidden="true"><i class="bi bi-shield-fill-check"></i></span>
                     <div>
                         <strong>{{ __('messages.landing.trust_privacy_title') }}</strong>
                         <span>{{ __('messages.landing.trust_privacy_text') }}</span>
                     </div>
                 </div>
                 <div class="cl-trust-item">
-                    <span class="cl-trust-icon" aria-hidden="true"><i class="bi bi-speedometer2"></i></span>
+                    <span class="cl-trust-icon cl-trust-icon--delivery" aria-hidden="true"><i class="bi bi-speedometer"></i></span>
                     <div>
                         <strong>{{ __('messages.landing.trust_delivery_title') }}</strong>
                         <span>{{ __('messages.landing.trust_delivery_text') }}</span>
                     </div>
                 </div>
                 <div class="cl-trust-item">
-                    <span class="cl-trust-icon" aria-hidden="true"><i class="bi bi-globe-americas"></i></span>
+                    <span class="cl-trust-icon cl-trust-icon--region" aria-hidden="true"><i class="bi bi-globe-americas"></i></span>
                     <div>
                         <strong>{{ __('messages.landing.trust_region_title') }}</strong>
                         <span>{{ __('messages.landing.trust_region_text') }}</span>

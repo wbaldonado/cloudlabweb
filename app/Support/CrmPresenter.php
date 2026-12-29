@@ -11,7 +11,7 @@ class CrmPresenter
 {
     protected static function path(string $name, mixed $parameters = []): string
     {
-        return route($name, $parameters, false);
+        return route($name, $parameters);
     }
 
     public static function contact(Contact $contact): array
@@ -31,12 +31,20 @@ class CrmPresenter
             'company' => $contact->company?->name,
             'owner_id' => $contact->owner_id,
             'notes' => $contact->notes,
+            'lead_source' => $contact->lead_source,
+            'source_detail' => $contact->source_detail,
+            'is_test' => (bool) $contact->is_test,
+            'email_status' => $contact->email_status ?: 'valid',
+            'timeline_url' => self::path('admin.crm.contacts.timeline', $contact),
             'stage_label' => $contact->stageLabel(),
             'stage_class' => $contact->stageBadgeClass(),
             'update_url' => self::path('admin.crm.contacts.update', $contact),
             'destroy_url' => self::path('admin.crm.contacts.destroy', $contact),
             'send_email_url' => $contact->email
                 ? self::path('admin.crm.contacts.email.store', $contact)
+                : null,
+            'send_email_context_url' => $contact->email
+                ? self::path('admin.crm.contacts.email.context', $contact)
                 : null,
         ];
     }
@@ -58,6 +66,7 @@ class CrmPresenter
             'meta' => trim(($company->industry ?? 'Sin industria') . ' · ' . ($company->country ?? '—'), ' ·'),
             'update_url' => self::path('admin.crm.companies.update', $company),
             'destroy_url' => self::path('admin.crm.companies.destroy', $company),
+            'timeline_url' => self::path('admin.crm.companies.timeline', $company),
         ];
     }
 
@@ -69,12 +78,20 @@ class CrmPresenter
             'id' => $deal->id,
             'title' => $deal->title,
             'amount' => (float) $deal->amount,
+            'currency' => $deal->currency ?: 'USD',
             'stage' => $deal->stage,
+            'lost_reason' => $deal->lost_reason,
+            'sort_order' => (int) $deal->sort_order,
+            'stage_url' => self::path('admin.crm.deals.stage', $deal),
+            'quotes_url' => self::path('admin.crm.deals.quotes.index', $deal),
+            'quotes_store_url' => self::path('admin.crm.deals.quotes.store', $deal),
             'contact_id' => $deal->contact_id,
             'company_id' => $deal->company_id,
             'owner_id' => $deal->owner_id,
             'expected_close_date' => $deal->expected_close_date?->format('Y-m-d'),
             'description' => $deal->description,
+            'exchange_rate_snapshot' => $deal->exchange_rate_snapshot,
+            'external_invoice_ref' => $deal->external_invoice_ref,
             'probability' => (int) $deal->probability,
             'stage_label' => $deal->stageLabel(),
             'stage_class' => $deal->stageBadgeClass(),

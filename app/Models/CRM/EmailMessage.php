@@ -19,14 +19,24 @@ class EmailMessage extends Model
         'from_email',
         'to_email',
         'message_id',
+        'token',
         'in_reply_to',
         'imap_uid',
         'sent_at',
+        'opened_at',
+        'clicked_at',
+        'open_count',
+        'click_count',
+        'last_clicked_url',
         'read_at',
     ];
 
     protected $casts = [
         'sent_at' => 'datetime',
+        'opened_at' => 'datetime',
+        'clicked_at' => 'datetime',
+        'open_count' => 'integer',
+        'click_count' => 'integer',
         'read_at' => 'datetime',
     ];
 

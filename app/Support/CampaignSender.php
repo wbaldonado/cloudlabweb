@@ -4,7 +4,10 @@ namespace App\Support;
 
 use App\Mail\CrmCampaignEmail;
 use App\Models\CRM\Campaign;
+use App\Models\CRM\Contact;
 use App\Models\CRM\EmailUnsubscribe;
+use App\Services\TimelineLogger;
+use App\Support\EmailDeliverability;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -51,8 +54,9 @@ class CampaignSender
         $failed = 0;
 
         foreach ($pending as $recipient) {
-            if (EmailUnsubscribe::isUnsubscribed($recipient->email)) {
-                $recipient->update(['status' => 'skipped', 'error' => 'unsubscribed']);
+            $contact = $recipient->contact_id ? Contact::query()->find($recipient->contact_id) : null;
+            if (! EmailDeliverability::canSend($recipient->email, $contact) || EmailUnsubscribe::isUnsubscribed($recipient->email)) {
+                $recipient->update(['status' => 'skipped', 'error' => 'suppressed']);
                 continue;
             }
 
@@ -66,6 +70,12 @@ class CampaignSender
                     'error' => null,
                 ]);
                 $sent++;
+                app(TimelineLogger::class)->forContact(
+                    $contact,
+                    'email_sent',
+                    'Campaña enviada: '.$campaign->subject,
+                    ['campaign_id' => $campaign->id, 'recipient_id' => $recipient->id]
+                );
                 usleep(120000);
             } catch (\Throwable $e) {
                 report($e);

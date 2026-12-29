@@ -705,6 +705,47 @@
 .crm-campaign-pill-meta--open { color: #15803d; }
 .crm-campaign-pill-meta--click { color: #0a6d80; }
 .crm-campaign-pill-meta--fail { color: #b91c1c; }
+.crm-email-track {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.25rem;
+}
+.crm-whatsapp-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: 0.25rem;
+    border: 0;
+    background: transparent;
+    color: #128c7e;
+    font-weight: 600;
+    padding: 0;
+}
+.crm-whatsapp-thread {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+.crm-whatsapp-bubble {
+    max-width: 85%;
+    padding: 0.55rem 0.75rem;
+    border-radius: 0.75rem;
+    background: #f3f4f6;
+}
+.crm-whatsapp-bubble--in {
+    align-self: flex-start;
+    background: #e7f8f1;
+}
+.crm-whatsapp-bubble--out {
+    align-self: flex-end;
+    background: #eef2ff;
+}
+.crm-whatsapp-bubble-meta {
+    font-size: 0.75rem;
+    color: #6b7280;
+    margin-top: 0.2rem;
+}
 
 .crm-history-summary {
     display: grid;
@@ -735,6 +776,12 @@
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
+#crmEmailTemplateSelect,
+#crmEmailTemplateName,
+#crmEmailHtmlFile {
+    flex: 1 1 220px;
+    min-width: 180px;
+}
 .crm-email-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -762,6 +809,195 @@
     display: block;
     margin: 0.75rem 0;
 }
+.crm-email-html-source {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 0.85rem;
+}
+.crm-email-html-preview {
+    min-height: 180px;
+    max-height: 320px;
+    overflow: auto;
+    background: #fff;
+    border: 1px solid #ced4da;
+    border-radius: 0.375rem;
+    padding: 0.65rem 0.75rem;
+}
+.crm-email-html-preview table {
+    max-width: 100%;
+}
 .crm-history-table {
     font-size: 0.9rem;
+}
+.crm-import-preview {
+    border: 1px solid var(--crm-border-soft);
+    border-radius: 12px;
+    padding: 0.85rem;
+    margin-bottom: 1rem;
+    background: #f8fcfd;
+}
+.crm-import-preview-summary {
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+}
+.crm-import-preview-list {
+    margin: 0;
+    padding-left: 1.1rem;
+    max-height: 180px;
+    overflow: auto;
+    font-size: 0.9rem;
+}
+.crm-timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.crm-timeline-item {
+    border-left: 2px solid var(--crm-accent);
+    padding: 0 0 1rem 0.9rem;
+    margin-left: 0.35rem;
+}
+.crm-timeline-title {
+    font-weight: 600;
+}
+.crm-timeline-meta {
+    color: var(--crm-muted);
+    font-size: 0.85rem;
+}
+.crm-kanban {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(180px, 1fr));
+    gap: 0.75rem;
+    overflow-x: auto;
+    margin-bottom: 1.25rem;
+}
+.crm-kanban-col {
+    background: #f8fcfd;
+    border: 1px solid var(--crm-border-soft);
+    border-radius: 12px;
+    min-height: 220px;
+    padding: 0.65rem;
+}
+.crm-kanban-col.is-drop {
+    border-color: #0a6d80;
+    background: #eef9fb;
+}
+.crm-kanban-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.6rem;
+}
+.crm-kanban-count {
+    font-size: 0.8rem;
+    color: var(--crm-muted);
+}
+.crm-kanban-card {
+    background: #fff;
+    border: 1px solid var(--crm-border-soft);
+    border-radius: 10px;
+    padding: 0.65rem;
+    margin-bottom: 0.55rem;
+    cursor: grab;
+}
+.crm-kanban-title {
+    font-weight: 700;
+}
+.crm-kanban-meta,
+.crm-kanban-amount {
+    font-size: 0.82rem;
+    color: var(--crm-muted);
+}
+.crm-kanban-actions {
+    display: flex;
+    gap: 0.25rem;
+    margin-top: 0.4rem;
+}
+@media (max-width: 1100px) {
+    .crm-kanban {
+        grid-template-columns: repeat(3, minmax(180px, 1fr));
+    }
+}
+
+.crm-bulk-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+}
+.crm-bulk-actions .form-select {
+    width: auto;
+    min-width: 150px;
+}
+.crm-top-content {
+    margin: 0;
+    padding: 0.75rem 1.25rem 1rem 2rem;
+}
+.crm-wa-chat {
+    display: grid;
+    grid-template-columns: minmax(220px, 280px) 1fr;
+    min-height: 420px;
+    border-top: 1px solid var(--crm-border, #e4e7ec);
+}
+.crm-wa-list {
+    border-right: 1px solid var(--crm-border, #e4e7ec);
+    overflow: auto;
+    max-height: 560px;
+}
+.crm-wa-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid var(--crm-border-soft, #eef2f6);
+    background: #fff;
+    padding: 0.75rem 0.9rem;
+    text-align: left;
+}
+.crm-wa-item.active,
+.crm-wa-item:hover {
+    background: #f4fbf8;
+}
+.crm-wa-item span,
+.crm-wa-item small {
+    color: #6b7280;
+    font-size: 0.8rem;
+}
+.crm-wa-thread {
+    display: flex;
+    flex-direction: column;
+    min-height: 420px;
+}
+.crm-wa-thread-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--crm-border, #e4e7ec);
+}
+.crm-wa-thread .crm-whatsapp-thread {
+    flex: 1;
+    padding: 1rem;
+    overflow: auto;
+    max-height: 380px;
+}
+.crm-wa-compose {
+    display: grid;
+    gap: 0.45rem;
+    padding: 0.75rem 1rem 1rem;
+    border-top: 1px solid var(--crm-border, #e4e7ec);
+}
+.crm-sequence-form {
+    padding: 0 1rem 0.5rem;
+}
+@media (max-width: 900px) {
+    .crm-wa-chat {
+        grid-template-columns: 1fr;
+    }
+    .crm-wa-list {
+        max-height: 220px;
+        border-right: 0;
+        border-bottom: 1px solid var(--crm-border, #e4e7ec);
+    }
 }

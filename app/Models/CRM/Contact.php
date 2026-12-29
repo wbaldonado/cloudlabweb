@@ -17,11 +17,19 @@ class Contact extends Model
         'first_name',
         'last_name',
         'email',
+        'email_normalized',
+        'email_status',
+        'unsubscribed_at',
+        'unsubscribe_reason',
         'phone',
         'job_title',
         'lifecycle_stage',
         'lead_source',
+        'source_detail',
+        'consent_at',
+        'is_test',
         'lead_score',
+        'score_updated_at',
         'capture_method',
         'owner_id',
         'assigned_to',
@@ -34,9 +42,22 @@ class Contact extends Model
     protected $casts = [
         'lifecycle_stage' => 'string',
         'lead_score' => 'integer',
+        'is_test' => 'boolean',
         'captured_at' => 'datetime',
         'converted_at' => 'datetime',
+        'unsubscribed_at' => 'datetime',
+        'consent_at' => 'datetime',
+        'score_updated_at' => 'datetime',
     ];
+
+    public function scopeReal(Builder $query): Builder
+    {
+        if (\Illuminate\Support\Facades\Schema::hasColumn($this->getTable(), 'is_test')) {
+            $query->where('is_test', false);
+        }
+
+        return $query;
+    }
 
     public function owner()
     {

@@ -7,6 +7,7 @@ use App\Models\CRM\Activity;
 use App\Models\CRM\Company;
 use App\Models\CRM\Contact;
 use App\Models\CRM\Deal;
+use App\Services\TimelineLogger;
 use App\Support\CrmPresenter;
 use Illuminate\Http\Request;
 
@@ -25,6 +26,7 @@ class ActivityController extends Controller
     public function store(Request $request)
     {
         $activity = Activity::create($this->validated($request));
+        $this->logActivity($activity, false);
 
         return $this->jsonOrRedirect($request, 'Actividad creada correctamente.', $activity);
     }
@@ -41,7 +43,9 @@ class ActivityController extends Controller
 
     public function update(Request $request, Activity $activity)
     {
+        $wasCompleted = $activity->status === 'completed';
         $activity->update($this->validated($request));
+        $this->logActivity($activity->fresh(['contact', 'company']), $wasCompleted);
 
         return $this->jsonOrRedirect($request, 'Actividad actualizada correctamente.', $activity);
     }
@@ -55,6 +59,29 @@ class ActivityController extends Controller
         }
 
         return redirect()->route('admin.crm.dashboard')->with('success', 'Activity deleted.');
+    }
+
+    protected function logActivity(Activity $activity, bool $wasCompleted): void
+    {
+        $activity->loadMissing(['contact', 'company']);
+        $logger = app(TimelineLogger::class);
+        $subject = $activity->contact ?: $activity->company;
+        if (! $subject) {
+            return;
+        }
+
+        if ($activity->notes) {
+            $logger->log($subject, 'note_added', 'Nota: '.$activity->title, [
+                'activity_id' => $activity->id,
+                'notes' => $activity->notes,
+            ], auth()->id());
+        }
+
+        if (! $wasCompleted && $activity->status === 'completed') {
+            $logger->log($subject, 'task_completed', 'Tarea completada: '.$activity->title, [
+                'activity_id' => $activity->id,
+            ], auth()->id());
+        }
     }
 
     protected function validated(Request $request): array
