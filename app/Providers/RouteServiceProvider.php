@@ -74,5 +74,17 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('blog-interaction', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip());
         });
+
+        RateLimiter::for('admin-login', function (Request $request) {
+            return Limit::perMinute(5)->by('admin-login:'.$request->ip());
+        });
+
+        RateLimiter::for('admin-otp', function (Request $request) {
+            return Limit::perMinute(5)->by('admin-otp:'.$request->ip());
+        });
+
+        RateLimiter::for('admin-otp-resend', function (Request $request) {
+            return Limit::perMinute(2)->by('admin-otp-resend:'.$request->ip());
+        });
     }
 }

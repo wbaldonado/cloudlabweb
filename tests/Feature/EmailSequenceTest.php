@@ -45,7 +45,7 @@ class EmailSequenceTest extends TestCase
             'lifecycle_stage' => 'lead',
         ]);
 
-        $this->actingAs($user)->postJson(route('admin.crm.email-sequences.store'), [
+        $this->actingAs($user)->withSession(['admin_2fa_verified' => true])->postJson(route('admin.crm.email-sequences.store'), [
             'name' => 'Prospección prueba',
             'timezone' => 'America/Bogota',
             'activate' => 1,

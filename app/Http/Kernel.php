@@ -66,6 +66,7 @@ class Kernel extends HttpKernel
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'admin' => \App\Http\Middleware\AdminMiddleware::class,
+        'admin.2fa' => \App\Http\Middleware\EnsureAdminTwoFactorVerified::class,
         'admin.timeout' => \App\Http\Middleware\AdminSessionTimeout::class,
         'crm.write' => \App\Http\Middleware\CrmWriteMiddleware::class,
     ];

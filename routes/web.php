@@ -145,12 +145,15 @@ Route::prefix('{locale}')
 // Admin Authentication Routes
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/login', [AdminAuthController::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [AdminAuthController::class, 'login'])->middleware('throttle:5,1')->name('login.submit');
+    Route::post('/login', [AdminAuthController::class, 'login'])->middleware('throttle:admin-login')->name('login.submit');
+    Route::get('/verify-otp', [AdminAuthController::class, 'showOtpForm'])->name('otp');
+    Route::post('/verify-otp', [AdminAuthController::class, 'verifyOtp'])->middleware('throttle:admin-otp')->name('otp.verify');
+    Route::post('/resend-otp', [AdminAuthController::class, 'resendOtp'])->middleware('throttle:admin-otp-resend')->name('otp.resend');
     Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
 });
 
 // Admin Protected Routes (name('admin.') is required — without it, resource routes steal names like technologies.index)
-Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'admin.timeout'])->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin.2fa', 'admin', 'admin.timeout'])->group(function () {
     Route::get('/dashboard', function () {
         $blogCount = \Illuminate\Support\Facades\Schema::hasTable('blogs')
             ? \App\Models\Blog::count() : 0;

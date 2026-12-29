@@ -15,11 +15,12 @@ class AdminUserSeeder extends Seeder
      */
     public function run()
     {
-        User::create([
+        $admin = User::query()->firstOrNew(['email' => 'admin@cloudlablatam.com']);
+        $admin->forceFill([
             'name' => 'Admin',
-            'email' => 'admin@cloudlablatam.com',
-            'password' => Hash::make('password'),
+            'password' => $admin->exists ? $admin->password : Hash::make('password'),
             'is_admin' => true,
-        ]);
+            'two_factor_sms_enabled' => true,
+        ])->save();
     }
 }
