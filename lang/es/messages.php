@@ -15,7 +15,7 @@ return [
 
     // Home Page
     'home.welcome' => 'Automatización Agéntica e Inteligencia Artificial de Vanguardia.',
-    'home.subtitle' => 'Automatizamos procesos y convertimos tus datos en decisiones con Power BI, Power Platform y Copilot Studio. También acompañamos equipos en América Latina.',
+    'home.subtitle' => 'Ayudamos a firmas de consultoría tecnológica y a empresas a ampliar sus capacidades técnicas mediante ingeniería en la nube, automatización de procesos de negocio, analítica de datos y soluciones impulsadas por IA.',
     'home.subtitle2' => 'Soluciones digitales adaptadas para América Latina',
     'home.analytics_ai_title' => 'Analítica e inteligencia artificial',
     'home.analytics_ai_desc' => 'Mediante técnicas avanzadas de Machine Learning con Python y modelos de IA Generativa, transformamos la información en predicciones de tendencias y segmentaciones de clientes de alta precisión. Además, democratizamos la inteligencia de datos en toda tu organización visualizando los resultados en dashboards interactivos con Power BI y Tableau.',

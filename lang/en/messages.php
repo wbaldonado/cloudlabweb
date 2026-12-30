@@ -15,7 +15,7 @@ return [
 
     // Home Page
     'home.welcome' => 'Agentic Automation and Cutting-Edge Artificial Intelligence.',
-    'home.subtitle' => 'We automate processes and turn your data into decisions with Power BI, Power Platform, and Copilot Studio. We also support teams across Latin America.',
+    'home.subtitle' => 'We help technology consulting firms and businesses extend their technical capabilities through cloud engineering, business process automation, data analytics, and AI-powered solutions.',
     'home.subtitle2' => 'Digital solutions tailored for Latin America',
     'home.analytics_ai_title' => 'Analytics and AI',
     'home.analytics_ai_desc' => 'Using advanced Machine Learning techniques with Python and Generative AI models, we transform information into trend predictions and high-precision customer segmentation. We also democratize data intelligence across your organization by visualizing results in interactive dashboards with Power BI and Tableau.',
